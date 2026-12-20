@@ -1,5 +1,3 @@
 {
-  "crons": [
-    { "path": "/api/deals/auto-release", "schedule": "0 3 * * *" }
-  ]
+  "crons": [{ "path": "/api/cron/auto-release", "schedule": "0 3 * * *" }]
 }
