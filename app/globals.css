@@ -1,415 +1,148 @@
-/* ---- Zafe · global styles ---------------------------------------- */
-/* Shared reset, fonts and animations. Each screen sets its own background.    */
-/* Plus Jakarta Sans — self-hosted variable font (see public/fonts). One file per
-   subset covers weights 400–800. Generated from Google Fonts v12. */
-@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');unicode-range:U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;}
-@font-face{font-family:'Plus Jakarta Sans';font-style:normal;font-weight:400 800;font-display:swap;src:url('/fonts/plus-jakarta-sans-latin-ext.woff2') format('woff2');unicode-range:U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;}
-
-* {
-  box-sizing: border-box;
-  margin: 0;
-  padding: 0;
-  -webkit-font-smoothing: antialiased;
-}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url("/fonts/plus-jakarta-sans-latin.woff2") format("woff2");unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:"Plus Jakarta Sans";font-style:normal;font-weight:400 800;font-display:swap;src:url("/fonts/plus-jakarta-sans-latin-ext.woff2") format("woff2");unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 
 :root {
-  /* The one motion easing for the whole app (docs/design-system.md). A strong
-     ease-out: fast start, gentle settle. Referenced everywhere instead of
-     re-typing the curve, so motion stays consistent. */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-
-  /* v2 "trust fintech" tokens (docs/design-system.md §v2). Rebuilt screens
-     reference these; legacy dark screens set their own inline colors. */
   --ink: #0f172a;
   --ink-2: #334155;
   --muted: #64748b;
   --bg: #f8fafc;
   --card: #ffffff;
   --line: #e6eaf0;
-  --line-2: #eef2f6;
   --safe: #059669;
-  --safe-2: #047857;   /* darker shade of the same emerald, for depth/hover only */
+  --safe-2: #047857;
   --safe-tint: #ecfdf5;
   --blue: #1e3a8a;
+  --blue-tint: #eef2ff;
   --gold: #a16207;
+  --gold-tint: #fefce8;
   --danger: #dc2626;
+  --danger-tint: #fef2f2;
+
+  --r-sm: 8px;
+  --r: 14px;
+  --r-pill: 999px;
+
+  --t-xs: 13px;
+  --t-sm: 15px;
+  --t-md: 17px;
+  --t-lg: 22px;
+  --t-xl: 30px;
+  --t-hero: clamp(34px, 6vw, 52px);
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 80px;
+
   --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.06), 0 1px 3px rgba(15, 23, 42, 0.04);
   --shadow: 0 12px 30px -14px rgba(15, 23, 42, 0.22), 0 4px 10px -6px rgba(15, 23, 42, 0.08);
-  --shadow-lg: 0 30px 60px -24px rgba(15, 23, 42, 0.3), 0 10px 24px -14px rgba(15, 23, 42, 0.12);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
 }
 
-/* Verified-seller seal (app/_lib/VerifiedBadge.tsx). A filled emerald seal with
-   a white check. On dark-aware screens in dark mode it flips to a white seal
-   with an emerald check, so it stays legible on a dark surface. */
-.zvb-seal { fill: var(--safe, #059669); }
-.zvb-check { stroke: #ffffff; }
-@media (prefers-color-scheme: dark) {
-  .tf-app.tf-dark-aware .zvb-seal { fill: #ffffff; }
-  .tf-app.tf-dark-aware .zvb-check { stroke: var(--safe, #059669); }
-}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); color: var(--ink); font-family: var(--font); font-size: var(--t-sm); line-height: 1.55; -webkit-font-smoothing: antialiased; }
+a { color: inherit; }
+img, svg { display: block; }
+:focus-visible { outline: 2px solid var(--safe); outline-offset: 2px; border-radius: var(--r-sm); }
 
-html,
-body {
-  min-height: 100%;
-  /* Light shell: a soft neutral frames the phone column on desktop; the app
-     canvas itself is the lighter --bg. (Legacy dark screens still paint their
-     own dark root until they're rebuilt.) */
-  background: #e9edf3;
-  color: var(--ink);
-  font-family: var(--font);
-  font-optical-sizing: auto;
-  text-rendering: optimizeLegibility;
-}
+h1, h2, h3 { font-weight: 800; line-height: 1.15; letter-spacing: -0.02em; }
+h1 { font-size: var(--t-xl); }
+h2 { font-size: var(--t-lg); }
+h3 { font-size: var(--t-md); }
+.hero-title { font-size: var(--t-hero); }
+.lead { font-size: var(--t-md); color: var(--ink-2); max-width: 36em; }
+.muted { color: var(--muted); }
+.small { font-size: var(--t-xs); }
+.label { font-size: var(--t-xs); font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.06em; }
+.mono { font-variant-numeric: tabular-nums; }
 
-/* the app is a phone screen: it fills the device width on mobile, and sits as a
-   centred phone-width column on desktop. (Was a fixed 366px, which looked
-   compressed/clipped on real phones.) */
-.device {
-  width: 100%;
-  max-width: 440px;
-  min-height: 100dvh;
-  margin: 0 auto;
-  position: relative;
-  overflow-x: hidden;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg);
-  padding-top: max(env(safe-area-inset-top), 12px);
-  touch-action: manipulation;
-  -webkit-tap-highlight-color: transparent;
-}
+.wrap { width: 100%; max-width: 1080px; margin: 0 auto; padding: 0 var(--s5); }
+.narrow { max-width: 720px; }
+.stack { display: flex; flex-direction: column; gap: var(--s4); }
+.stack-lg { display: flex; flex-direction: column; gap: var(--s6); }
+.row { display: flex; align-items: center; gap: var(--s3); flex-wrap: wrap; }
+.between { justify-content: space-between; }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: var(--s4); }
+.grid3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--s5); }
+.page { padding: var(--s6) 0 var(--s8); }
+.section { padding: var(--s8) 0; }
 
-/* The mock "9:41" phone status bar from the design is hidden on the real app —
-   on a real phone it sat under the actual status bar and made the app look like
-   a screenshot. (The design screens' own status bar is hidden in ScreenHtml.) */
-.statusbar {
-  display: none;
-}
+.topbar { border-bottom: 1px solid var(--line); background: var(--card); }
+.topbar .wrap { display: flex; align-items: center; justify-content: space-between; height: 64px; }
+.topbar nav { display: flex; align-items: center; gap: var(--s5); font-weight: 600; font-size: var(--t-sm); }
+.topbar nav a { text-decoration: none; color: var(--ink-2); }
+.topbar nav a:hover { color: var(--ink); }
 
-/* buttons behave like buttons. Same press feel as .navbtn (scale 0.98 / 90ms)
-   so taps feel identical across the app. */
-.tap {
-  cursor: pointer;
-  user-select: none;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.09s ease, filter 0.15s ease;
-}
-/* Hover only on real pointers — touch fires a false hover on tap. */
-@media (hover: hover) and (pointer: fine) {
-  .tap:hover { filter: brightness(1.06); }
-}
-.tap:active { transform: scale(0.98); }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s5); box-shadow: var(--shadow-sm); }
+.card-link { text-decoration: none; display: block; transition: transform 0.2s var(--ease), box-shadow 0.2s var(--ease); }
+.card-link:hover { transform: translateY(-2px); box-shadow: var(--shadow); }
+.divider { height: 1px; background: var(--line); border: 0; }
 
-/* On-brand keyboard focus ring: emerald, the "held safe" colour, not the
-   retired pink. Only shows for keyboard users (:focus-visible). */
-:focus-visible { outline: 2px solid var(--safe); outline-offset: 2px; border-radius: 4px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 44px; padding: 0 var(--s5); border-radius: var(--r-sm); border: 1px solid transparent; font: inherit; font-weight: 700; font-size: var(--t-sm); cursor: pointer; text-decoration: none; transition: background 0.15s var(--ease), transform 0.1s var(--ease); white-space: nowrap; }
+.btn:active { transform: scale(0.98); }
+.btn:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-primary { background: var(--safe); color: #fff; }
+.btn-primary:hover:not(:disabled) { background: var(--safe-2); }
+.btn-ghost { background: var(--card); color: var(--ink); border-color: var(--line); }
+.btn-ghost:hover:not(:disabled) { background: var(--bg); }
+.btn-danger { background: var(--card); color: var(--danger); border-color: #fecaca; }
+.btn-danger:hover:not(:disabled) { background: var(--danger-tint); }
+.btn-sm { height: 36px; padding: 0 var(--s4); font-size: var(--t-xs); }
+.btn-block { width: 100%; }
 
-/* the floating shield on the splash screen */
-@keyframes floaty {
-  0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-7px); }
-}
+.spinner { width: 14px; height: 14px; border-radius: var(--r-pill); border: 2px solid currentColor; border-right-color: transparent; animation: spin 0.7s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
 
-/* ---- imported design screens ------------------------------------------- */
-/* Screens 3+ are rendered from the finished design markup. This normalises  */
-/* each screen to fill the phone viewport instead of the fixed 366×820 card. */
-.screenhost {
-  flex: 1;
-  width: 100%;
-  display: flex;
-  flex-direction: column;
-}
-.screenhost > div {
-  width: 100% !important;
-  height: auto !important;
-  min-height: 100dvh;
-  border-radius: 0 !important;
-  overflow: visible !important;
-  padding-top: max(env(safe-area-inset-top), 12px);
-  animation: screenIn 0.24s var(--ease) both;
-}
+.field { display: flex; flex-direction: column; gap: var(--s2); }
+.field > span { font-size: var(--t-xs); font-weight: 600; color: var(--ink-2); }
+.input { width: 100%; height: 44px; padding: 0 var(--s3); border: 1px solid var(--line); border-radius: var(--r-sm); background: var(--card); font: inherit; color: var(--ink); transition: border-color 0.15s var(--ease); }
+textarea.input { height: auto; min-height: 96px; padding: var(--s3); resize: vertical; }
+.input:focus { outline: none; border-color: var(--safe); box-shadow: 0 0 0 3px var(--safe-tint); }
+.hint { font-size: var(--t-xs); color: var(--muted); }
+.error { font-size: var(--t-xs); color: var(--danger); font-weight: 600; }
 
-/* Smooth page transition when a new screen mounts (route change). */
-@keyframes screenIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
+.badge { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: var(--r-pill); font-size: var(--t-xs); font-weight: 600; background: var(--bg); color: var(--ink-2); border: 1px solid var(--line); }
+.badge-safe { background: var(--safe-tint); color: var(--safe-2); border-color: #a7f3d0; }
+.badge-blue { background: var(--blue-tint); color: var(--blue); border-color: #c7d2fe; }
+.badge-gold { background: var(--gold-tint); color: var(--gold); border-color: #fde68a; }
+.badge-danger { background: var(--danger-tint); color: var(--danger); border-color: #fecaca; }
 
-/* Tactile feedback on every tappable, and a clear active state on inputs so it
-   feels like a real app, not a static screen. */
-.navbtn {
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: transform 0.09s ease, filter 0.15s ease;
-}
-.navbtn:active { transform: scale(0.98); filter: brightness(1.04); }
+.note { border-radius: var(--r-sm); padding: var(--s3) var(--s4); font-size: var(--t-xs); background: var(--bg); border: 1px solid var(--line); color: var(--ink-2); }
+.note-gold { background: var(--gold-tint); border-color: #fde68a; color: #713f12; }
+.note-danger { background: var(--danger-tint); border-color: #fecaca; color: #7f1d1d; }
+.note-safe { background: var(--safe-tint); border-color: #a7f3d0; color: #064e3b; }
 
-.screenhost input,
-.screenhost textarea {
-  transition: border-color 0.15s ease, box-shadow 0.15s ease;
-}
-.screenhost input:focus,
-.screenhost textarea:focus {
-  border-color: var(--safe) !important;
-  box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.16);
-}
+.kv { display: grid; grid-template-columns: minmax(120px, 34%) 1fr; gap: var(--s2) var(--s4); font-size: var(--t-sm); }
+.kv dt { color: var(--muted); }
+.kv dd { font-weight: 600; overflow-wrap: anywhere; }
 
-@media (prefers-reduced-motion: reduce) {
-  .screenhost > div { animation: none; }
-  .navbtn, .tap { transition: none; }
-  /* Stop the continuous ambient loops (success orbs float, the waiting dot
-     pings, the danger ring breathes). These use inline `animation:` styles. */
-  [style*="floaty"], [style*="pulseGlow"], [style*="tfGlow"] { animation: none !important; }
-}
+.list { display: flex; flex-direction: column; }
+.list > * + * { border-top: 1px solid var(--line); }
+.list-item { padding: var(--s4) 0; }
 
-/* animated Trust Score dial */
-@property --p {
-  syntax: "<number>";
-  inherits: false;
-  initial-value: 0;
-}
-@keyframes fillLow { from { --p: 0; } to { --p: 88; } }
-@keyframes fillHigh { from { --p: 0; } to { --p: 21; } }
-@keyframes flagIn {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-.ring { --p: 0; }
-.ring.in-view.low { animation: fillLow 1.5s var(--ease) forwards; }
-.ring.in-view.high { animation: fillHigh 1.5s var(--ease) forwards; }
-.flag.in-view { animation: flagIn .5s ease both; }
-.flag:nth-child(2) { animation-delay: .12s; }
-.flag:nth-child(3) { animation-delay: .24s; }
-.flag:nth-child(4) { animation-delay: .36s; }
+.step-dot { width: 28px; height: 28px; border-radius: var(--r-pill); display: grid; place-items: center; font-size: var(--t-xs); font-weight: 700; background: var(--bg); border: 1px solid var(--line); color: var(--muted); flex: none; }
+.step-dot.done { background: var(--safe); border-color: var(--safe); color: #fff; }
+.step-dot.active { border-color: var(--safe); color: var(--safe-2); }
 
-/* if the viewer prefers no motion, skip animation and show the final state */
-@media (prefers-reduced-motion: reduce) {
-  .ring, .flag { animation: none !important; }
-  .ring.low { --p: 88; }
-  .ring.high { --p: 21; }
-  .flag { opacity: 1; }
-}
+.skeleton { background: linear-gradient(90deg, var(--line) 25%, #f1f5f9 50%, var(--line) 75%); background-size: 200% 100%; animation: shimmer 1.2s var(--ease) infinite; border-radius: var(--r-sm); }
+@keyframes shimmer { to { background-position: -200% 0; } }
 
-/* A data list settling in after its async load — bridges the "Loading…" ->
-   list swap so it doesn't teleport. Applied by ScreenHtml to injected lists
-   marked .js-fade-in. `both` fill keeps the final state visible even if the
-   class is never added (no-JS / reduced-motion fall back to fully shown). */
-@keyframes tfListIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-.tf-faded { animation: tfListIn 0.24s var(--ease) both; }
+.fade-up { animation: fadeUp 0.5s var(--ease) both; }
+.fade-up:nth-child(2) { animation-delay: 60ms; }
+.fade-up:nth-child(3) { animation-delay: 120ms; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } }
 
-/* The red "pay anyway" gate arriving on the payment screen. Motion here has a
-   job: make sure a buyer paying a flagged seller notices the gate rather than
-   finding it already sitting there. Plays once, on first reveal. */
-@keyframes tfRiskIn {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: none; }
-}
-.tf-risk-enter { animation: tfRiskIn 0.22s var(--ease) both; }
-/* the checkbox confirming the risk — a quick pop when it's ticked */
-@keyframes tfPop {
-  from { transform: scale(0.6); }
-  to { transform: scale(1); }
-}
-.tf-pop { animation: tfPop 0.15s var(--ease) both; }
+details.faq { border-bottom: 1px solid var(--line); padding: var(--s4) 0; }
+details.faq summary { cursor: pointer; font-weight: 700; list-style: none; display: flex; justify-content: space-between; gap: var(--s4); }
+details.faq summary::after { content: "+"; color: var(--muted); font-weight: 400; }
+details.faq[open] summary::after { content: "−"; }
+details.faq p { margin-top: var(--s2); color: var(--ink-2); }
 
-@media (prefers-reduced-motion: reduce) {
-  .tf-faded, .tf-risk-enter, .tf-pop { animation: none !important; }
-}
+.footer { border-top: 1px solid var(--line); padding: var(--s6) 0; font-size: var(--t-xs); color: var(--muted); }
 
-/* Two ambient loops the design references by name but never defined, so they
-   silently did nothing. Both are transform/opacity only (GPU-friendly).
-   • pulseGlow — a radar "ping": a ring that expands out of the live-status dot
-     and fades, signalling "we're watching for your transfer" (expiry screen).
-   • tfGlow — a slow breathe for the scam-warning danger ring, so the alert
-     reads as urgent (trust-score-high screen). */
-@keyframes pulseGlow {
-  from { transform: scale(1); opacity: 0.5; }
-  to { transform: scale(2.6); opacity: 0; }
-}
-@keyframes tfGlow {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.55; }
-}
-
-/* real form fields, styled to match the design */
-.field {
-  width: 100%;
-  height: 56px;
-  border-radius: 14px;
-  background: #1a1a1d;
-  border: 1px solid #26262b;
-  padding: 0 16px;
-  font-size: 15px;
-  color: #fff;
-  font-family: inherit;
-  outline: none;
-}
-.field::placeholder { color: #6d6d74; }
-.field:focus { border-color: #E4144F; }
-
-/* Design-screen inputs (New Escrow etc.) use inline styles, not .field — give
-   their placeholders the same muted hint colour so prefilled examples read as
-   hints that clear the moment you type. */
-.screenhost input::placeholder,
-.screenhost textarea::placeholder {
-  color: #6d6d74;
-  opacity: 1;
-}
-
-/* ============================================================================
-   State primitives — loading / empty / error / success.
-   One system so the four states look and move the same on every screen. Motion
-   uses the app's ease-out curve, stays under 300ms, and respects reduced motion.
-   Rendered by app/_lib/States.tsx. Lives in globals so it works in and out of
-   the app shell (e.g. the auth screens).
-   ============================================================================ */
-
-/* Spinner — buttons and small inline loads. Fast (0.6s) so the wait reads as
-   quick (a faster spinner feels faster). Inherits currentColor; use the --light
-   variant on dark surfaces. */
-.tf-spin {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  border: 2px solid rgba(15, 23, 42, 0.18);
-  border-top-color: currentColor;
-  animation: tfSpin 0.6s linear infinite;
-  vertical-align: middle;
-  flex-shrink: 0;
-}
-.tf-spin--light {
-  border-color: rgba(255, 255, 255, 0.35);
-  border-top-color: #fff;
-}
-@keyframes tfSpin { to { transform: rotate(360deg); } }
-
-/* Skeleton — a placeholder that mirrors the shape of the content that's loading,
-   so nothing jumps when the data arrives. The sheen is a transform sweep (GPU),
-   not an animated gradient. */
-.tf-skel {
-  position: relative;
-  overflow: hidden;
-  border-radius: 8px;
-  background: var(--line-2);
-}
-.tf-skel::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
-  transform: translateX(-100%);
-  animation: tfShimmer 1.4s var(--ease) infinite;
-}
-@keyframes tfShimmer { 100% { transform: translateX(100%); } }
-
-/* Empty & error — a centred card: icon tile, title, a line of copy, an optional
-   action. Error tints the icon and offers a retry. */
-.tf-state {
-  max-width: 460px;
-  margin: 20px auto;
-  text-align: center;
-  background: var(--card);
-  border: 1px dashed var(--line);
-  border-radius: 18px;
-  padding: 40px 28px;
-  animation: tfStateIn 0.26s var(--ease) both;
-}
-.tf-state-ic {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto;
-  border-radius: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--bg);
-}
-.tf-state--error .tf-state-ic { background: #fef2f2; }
-.tf-state-t { margin-top: 16px; font-size: 18px; font-weight: 700; letter-spacing: -0.01em; }
-.tf-state-s { margin-top: 8px; font-size: 14px; color: var(--muted); line-height: 1.6; }
-.tf-state-act { margin-top: 20px; display: inline-flex; gap: 10px; }
-@keyframes tfStateIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-
-/* Inline success — a small emerald confirmation for post-action feedback that
-   doesn't warrant a whole screen. */
-.tf-success {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 11px 14px;
-  border-radius: 12px;
-  background: var(--safe-tint);
-  color: #047857;
-  font-size: 13.5px;
-  font-weight: 600;
-  animation: tfStateIn 0.24s var(--ease) both;
-}
-.tf-success svg { flex-shrink: 0; }
-
-@media (prefers-reduced-motion: reduce) {
-  /* Drop the sheen (a static grey block still reads as loading), calm the
-     spinner but keep it (it signals progress), and cut entrance movement. */
-  .tf-skel::after { animation: none; display: none; }
-  .tf-spin { animation-duration: 1s; }
-  .tf-state, .tf-success { animation: none; }
-}
-
-/* Toasts — transient confirmations (app/_lib/Toast.tsx). Bottom-centred above
-   the mobile tab bar; bottom-right on desktop. Enter is a keyframe; exit is a
-   transition driven by [data-leaving] so it can be interrupted. */
-.tf-toasts {
-  position: fixed;
-  z-index: 60;
-  left: 0;
-  right: 0;
-  bottom: calc(90px + env(safe-area-inset-bottom));
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 8px;
-  padding: 0 16px;
-  pointer-events: none;
-}
-.tf-toast {
-  pointer-events: auto;
-  cursor: pointer;
-  font-family: inherit;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  max-width: 420px;
-  text-align: left;
-  background: #0f172a;
-  color: #fff;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 12px 15px;
-  box-shadow: 0 18px 40px -16px rgba(15, 23, 42, 0.5);
-  font-size: 13.5px;
-  font-weight: 600;
-  line-height: 1.4;
-  animation: tfToastIn 0.28s var(--ease) both;
-  transition: opacity 0.22s var(--ease), transform 0.24s var(--ease);
-}
-.tf-toast[data-leaving] { opacity: 0; transform: translateY(8px); animation: none; }
-.tf-toast-ic { flex-shrink: 0; display: flex; }
-.tf-toast--success .tf-toast-ic { color: #059669; }
-.tf-toast--error .tf-toast-ic { color: #f87171; }
-.tf-toast--info .tf-toast-ic { color: #93c5fd; }
-.tf-toast-msg { flex: 1; min-width: 0; }
-@keyframes tfToastIn { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
-
-@media (min-width: 1024px) {
-  .tf-toasts { bottom: 24px; align-items: flex-end; padding: 0 24px; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .tf-toast { animation: tfFade 0.2s var(--ease) both; transition: opacity 0.2s var(--ease); }
-  .tf-toast[data-leaving] { transform: none; }
-  @keyframes tfFade { from { opacity: 0; } to { opacity: 1; } }
-}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } }
