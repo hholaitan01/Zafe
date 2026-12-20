@@ -38,13 +38,30 @@ export interface Milestone {
   payout?: { status: "queued" | "sent"; ref?: string; sentAt?: string };
 }
 
-export interface Payment {
-  ref: string;
-  fxRate: number;
+export interface Fees {
+  escrowBps: number;
+  fxMarginBps: number;
+  inspection?: { city: string; usd: number };
+}
+
+export interface Quote {
+  marketRate: number;
+  rate: number;
   principalKobo: number;
+  fxMarginKobo: number;
   feeKobo: number;
+  inspectionKobo: number;
   totalKobo: number;
+}
+
+export interface Payment extends Quote {
+  ref: string;
   paidAt?: string;
+}
+
+export interface Inspection {
+  city: string;
+  report?: { note: string; url: string; at: string };
 }
 
 export interface RiskFlag {
@@ -76,7 +93,8 @@ export interface Order {
   supplierCheck: SupplierCheck;
   goods: Goods;
   amountUsd: number;
-  feeBps: number;
+  fees: Fees;
+  inspection?: Inspection;
   milestones: Milestone[];
   payment?: Payment;
   dispute?: { reason: string; openedAt: string; resolvedAt?: string; outcome?: "supplier" | "importer" };

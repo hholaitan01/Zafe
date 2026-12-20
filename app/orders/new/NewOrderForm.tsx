@@ -10,12 +10,12 @@ const EMPTY = {
   company: "", contact: "", email: "", phone: "",
   beneficiary: "", bankName: "", swift: "", account: "", currency: "USD",
   description: "", quantity: "", incoterm: "FOB", port: "", invoiceRef: "",
-  amountUsd: "", terms: "30-70",
+  amountUsd: "", terms: "30-70", inspectionCity: "",
 };
 
 type Key = keyof typeof EMPTY;
 
-export default function NewOrderForm() {
+export default function NewOrderForm({ inspectionFees }: { inspectionFees: Record<string, number> }) {
   const router = useRouter();
   const [f, setF] = useState(EMPTY);
   const [chat, setChat] = useState("");
@@ -52,6 +52,7 @@ export default function NewOrderForm() {
         goods: { description: f.description, quantity: f.quantity, incoterm: f.incoterm, port: f.port, invoiceRef: f.invoiceRef },
         amountUsd: Number(f.amountUsd),
         terms: f.terms,
+        inspectionCity: f.inspectionCity || undefined,
         risk: risk ?? undefined,
       });
       router.push(`/orders/${id}`);
@@ -108,6 +109,19 @@ export default function NewOrderForm() {
         </div>
         <p className="hint">You pay the naira equivalent into escrow. The rate is fixed when you pay.</p>
       </section>
+
+      {Object.keys(inspectionFees).length > 0 && (
+        <section className="card stack">
+          <div className="stack" style={{ gap: 4 }}>
+            <h2>Factory inspection</h2>
+            <p className="muted">Optional. An agent visits the factory and checks the goods before you release money. The flat fee is paid with your order.</p>
+          </div>
+          {select("inspectionCity", "Factory city", [
+            ["", "No inspection"],
+            ...Object.entries(inspectionFees).map(([city, fee]): [string, string] => [city, `${city} · $${fee}`]),
+          ])}
+        </section>
+      )}
 
       <section className="card stack">
         <div className="stack" style={{ gap: 4 }}>

@@ -9,6 +9,7 @@ import { ActionButton } from "../_ui/actions";
 import Milestones from "../_ui/Milestones";
 import { OrderBadge } from "../_ui/Status";
 import TopBar from "../_ui/TopBar";
+import InspectionForm from "./InspectionForm";
 import PayoutForm from "./PayoutForm";
 
 export const metadata = { title: "Admin", robots: { index: false } };
@@ -47,6 +48,7 @@ export default async function Admin() {
   const orders = await listAll();
   const live = orders.filter((o) => o.status === "funded" || o.status === "disputed" || o.status === "completed");
   const toCheck = live.filter((o) => o.supplierCheck === "pending");
+  const inspections = orders.filter((o) => (o.status === "funded" || o.status === "disputed") && o.inspection && !o.inspection.report);
   const payouts = live.flatMap((o) => o.milestones.filter((m) => m.payout?.status === "queued").map((m) => ({ o, m })));
   const disputes = orders.filter((o) => o.status === "disputed");
   const refunds = orders.filter((o) => o.refund && o.refund.status !== "sent");
@@ -67,6 +69,19 @@ export default async function Admin() {
                   <ActionButton url={api(o)} payload={{ action: "verify" }} label="Verified" busyLabel="Saving…" size="sm" />
                   <ActionButton url={api(o)} payload={{ action: "reject" }} label="Reject" busyLabel="Saving…" size="sm" variant="danger" confirm="Mark this supplier account as rejected?" />
                 </div>
+              </div>
+            ))}
+          </Section>
+
+          <Section title="Inspections to arrange" empty="No inspections waiting.">
+            {inspections.map((o) => (
+              <div key={o.id} className="card stack">
+                <div className="row between">
+                  <strong>{o.supplier.company}</strong>
+                  <span className="small muted">{o.inspection!.city}</span>
+                </div>
+                <p className="small muted">{o.goods.quantity} · {o.goods.description}</p>
+                <InspectionForm orderId={o.id} />
               </div>
             ))}
           </Section>

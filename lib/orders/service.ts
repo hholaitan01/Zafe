@@ -7,7 +7,7 @@ import type { Order } from "./types";
 
 const now = () => new Date().toISOString();
 
-export function fxRate(): number {
+export function marketRate(): number {
   if (env.usdNgnRate) return env.usdNgnRate;
   if (paystackLive()) throw new rules.OrderError("The USD to NGN rate is not set. Payments are paused.");
   return 1500;
@@ -43,15 +43,16 @@ async function payRefund(order: Order): Promise<Order> {
 
 export async function createOrder(email: string, raw: unknown): Promise<Order> {
   const input = rules.cleanInput(raw);
-  const order = rules.createOrder(input, email, { id: randomUUID(), token: randomBytes(24).toString("hex") }, env.feeBps, now());
+  const pricing = { escrowBps: env.feeBps, fxMarginBps: env.fxMarginBps, inspectionFeesUsd: env.inspectionFeesUsd };
+  const order = rules.createOrder(input, email, { id: randomUUID(), token: randomBytes(24).toString("hex") }, pricing, now());
   return insertOrder(order);
 }
 
 export async function startCheckout(id: string, email: string): Promise<{ url: string }> {
   const order = await ownOrder(id, email);
-  const rate = fxRate();
+  const rate = marketRate();
   const ref = `zafe_${order.id.slice(0, 8)}_${Date.now()}`;
-  const priced = await update(order, (o) => rules.startPayment(o, { ref, fxRate: rate, ...rules.quote(o.amountUsd, o.feeBps, rate) }));
+  const priced = await update(order, (o) => rules.startPayment(o, ref, rules.quote(o, rate)));
   const back = `${env.appUrl}/orders/${order.id}`;
   if (!paystackLive()) {
     await update(priced, (o) => rules.fund(o, ref, now()));
@@ -105,6 +106,10 @@ export async function adminRetryRefund(id: string) {
 
 export async function adminCheckSupplier(id: string, verdict: "verified" | "rejected") {
   return update(await load(id), (o) => rules.setSupplierCheck(o, verdict, now()));
+}
+
+export async function adminInspection(id: string, report: { note: string; url: string }) {
+  return update(await load(id), (o) => rules.recordInspection(o, report, now()));
 }
 
 export async function adminPayoutSent(id: string, milestoneId: string, ref: string) {

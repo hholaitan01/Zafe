@@ -1,7 +1,16 @@
 const num = (v: string | undefined, fallback: number) => {
   const n = Number(v);
-  return Number.isFinite(n) && n > 0 ? n : fallback;
+  return v?.trim() && Number.isFinite(n) && n >= 0 ? n : fallback;
 };
+
+const cityFees = (v: string) =>
+  Object.fromEntries(
+    v
+      .split(",")
+      .map((pair) => pair.split(":").map((x) => x.trim()))
+      .filter(([city, fee]) => city && Number(fee) > 0)
+      .map(([city, fee]) => [city, Number(fee)]),
+  ) as Record<string, number>;
 
 export const env = {
   supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL ?? "",
@@ -16,7 +25,9 @@ export const env = {
     .split(",")
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
-  feeBps: num(process.env.ZAFE_FEE_BPS, 200),
+  feeBps: num(process.env.ZAFE_FEE_BPS, 100),
+  fxMarginBps: num(process.env.ZAFE_FX_MARGIN_BPS, 150),
+  inspectionFeesUsd: cityFees(process.env.ZAFE_INSPECTION_FEES_USD || "Guangzhou:150,Shenzhen:150,Foshan:150,Yiwu:150,Ningbo:180,Shanghai:180,Other:250"),
   usdNgnRate: num(process.env.ZAFE_USD_NGN_RATE, 0),
   autoReleaseDays: num(process.env.ZAFE_AUTO_RELEASE_DAYS, 7),
 };

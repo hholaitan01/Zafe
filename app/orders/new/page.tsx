@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { currentEmail } from "@/lib/auth";
+import { env } from "@/lib/env";
 import TopBar from "../../_ui/TopBar";
 import NewOrderForm from "./NewOrderForm";
 
@@ -16,7 +17,7 @@ export default async function NewOrder() {
             <h1>New order</h1>
             <p className="muted">Copy the details from your supplier's proforma invoice.</p>
           </div>
-          <NewOrderForm />
+          <NewOrderForm inspectionFees={env.inspectionFeesUsd} />
         </div>
       </main>
     </>

@@ -3,7 +3,7 @@ import { currentEmail } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { date, ngn, usd } from "@/lib/format";
 import { quote } from "@/lib/orders/rules";
-import { confirmPayment, fxRate } from "@/lib/orders/service";
+import { confirmPayment, marketRate } from "@/lib/orders/service";
 import { getOrder } from "@/lib/orders/store";
 import type { Order } from "@/lib/orders/types";
 import { ActionButton, CopyLink } from "../../_ui/actions";
@@ -28,25 +28,34 @@ async function load(id: string, email: string, reference?: string): Promise<Orde
 function PayCard({ order }: { order: Order }) {
   let rate: number;
   try {
-    rate = fxRate();
+    rate = marketRate();
   } catch (err) {
     return <div className="note note-gold">{(err as Error).message}</div>;
   }
-  const q = quote(order.amountUsd, order.feeBps, rate);
+  const q = quote(order, rate);
+  const { escrowBps, inspection } = order.fees;
   return (
     <section className="card stack">
       <h2>Pay into escrow</h2>
       <dl className="kv">
+        <dt>Your locked rate</dt>
+        <dd className="mono">₦{q.rate.toLocaleString("en-NG")} per $1</dd>
         <dt>Order value</dt>
-        <dd className="mono">{usd(order.amountUsd)} at ₦{rate.toLocaleString("en-NG")} per $1</dd>
-        <dt>In naira</dt>
-        <dd className="mono">{ngn(q.principalKobo)}</dd>
-        <dt>Zafe fee ({order.feeBps / 100}%)</dt>
+        <dd className="mono">{usd(order.amountUsd)} = {ngn(q.principalKobo)}</dd>
+        <dt>Exchange margin</dt>
+        <dd className="mono">{ngn(q.fxMarginKobo)}</dd>
+        <dt>Escrow fee ({escrowBps / 100}%)</dt>
         <dd className="mono">{ngn(q.feeKobo)}</dd>
+        {inspection && (
+          <>
+            <dt>Factory inspection ({inspection.city})</dt>
+            <dd className="mono">{ngn(q.inspectionKobo)}</dd>
+          </>
+        )}
         <dt>Total to pay</dt>
         <dd className="mono" style={{ fontSize: "var(--t-md)" }}>{ngn(q.totalKobo)}</dd>
       </dl>
-      <p className="hint">The rate is fixed when you pay. Nothing reaches the supplier until you release a stage.</p>
+      <p className="hint">Market rate today is ₦{rate.toLocaleString("en-NG")}. Your rate is fixed when you pay. Nothing reaches the supplier until you release a stage.</p>
       <div className="row">
         <ActionButton url={`/api/orders/${order.id}/pay`} label="Pay now" busyLabel="Opening payment…" redirect />
         <ActionButton url={`/api/orders/${order.id}/cancel`} label="Cancel order" busyLabel="Cancelling…" variant="ghost" confirm="Cancel this order?" />
@@ -95,7 +104,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               <CopyLink url={supplierLink} />
               {!order.supplierAcceptedAt && active && (
                 <div>
-                  <ActionButton url={`/api/orders/${order.id}/cancel`} label="Cancel and refund" busyLabel="Cancelling…" variant="ghost" confirm="Cancel this order and refund the full amount, fee included?" />
+                  <ActionButton url={`/api/orders/${order.id}/cancel`} label="Cancel and refund" busyLabel="Cancelling…" variant="ghost" confirm="Cancel this order and refund what you paid? An inspection already done is not refunded." />
                 </div>
               )}
             </section>
@@ -117,6 +126,28 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               }
             />
           </section>
+
+          {order.inspection && order.payment?.paidAt && (
+            <section className="card stack">
+              <h2>Factory inspection</h2>
+              {order.inspection.report ? (
+                <>
+                  <p>{order.inspection.report.note}</p>
+                  <p className="small muted">
+                    {order.inspection.city} · {date(order.inspection.report.at)}
+                    {order.inspection.report.url && (
+                      <>
+                        {" · "}
+                        <a href={order.inspection.report.url} target="_blank" rel="noopener noreferrer">Photos and report</a>
+                      </>
+                    )}
+                  </p>
+                </>
+              ) : (
+                <p className="muted">An agent will visit the factory in {order.inspection.city}. The report appears here before you release a stage.</p>
+              )}
+            </section>
+          )}
 
           {order.dispute && (
             <section className="card stack">
@@ -174,7 +205,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
               {order.payment?.paidAt && (
                 <>
                   <dt>Paid</dt>
-                  <dd className="mono">{ngn(order.payment.totalKobo)} at ₦{order.payment.fxRate.toLocaleString("en-NG")} per $1</dd>
+                  <dd className="mono">{ngn(order.payment.totalKobo)} at ₦{order.payment.rate.toLocaleString("en-NG")} per $1</dd>
                 </>
               )}
             </dl>

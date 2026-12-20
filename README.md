@@ -7,7 +7,7 @@ The importer pays in naira. Zafe holds the money and pays the supplier in stages
 ## How an order works
 
 1. **Create.** The importer enters the supplier, their bank details (locked once saved), the goods and the payment terms: 30/70, 30/40/30 or 100% on shipment. An optional check reads the supplier's messages for scam signs.
-2. **Pay.** The importer pays the dollar amount in naira through Paystack, at a rate locked on the order, plus the escrow fee.
+2. **Pay.** The importer pays the dollar amount in naira through Paystack, at a rate locked on the order. Zafe earns three ways, all shown before payment: an escrow fee on the order value, a margin on the exchange rate, and a flat fee per factory inspection, priced by city.
 3. **Supplier accepts.** The supplier opens a private bilingual (English and Chinese) link, accepts the order and submits proof for each milestone: photos, a bill of lading, a tracking link.
 4. **Release.** The importer releases each milestone. A milestone with proof releases on its own after a set number of days if the importer does nothing.
 5. **Pay out.** An admin verifies the supplier's bank account, sends the transfer and records its reference.
@@ -25,7 +25,7 @@ Next.js 15 (App Router), React 19, TypeScript, Supabase, Paystack, Vercel.
 | `lib/risk.ts` | Supplier message check: AI plus fixed rules. |
 | `app/orders` | Importer pages. |
 | `app/s/[token]` | Supplier page. |
-| `app/admin` | Supplier checks, payouts, disputes and refunds. |
+| `app/admin` | Supplier checks, inspection reports, payouts, disputes and refunds. |
 | `supabase/schema.sql` | Tables. Run once in the Supabase SQL editor. |
 
 ## Run it
