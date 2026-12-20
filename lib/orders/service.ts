@@ -43,7 +43,7 @@ async function payRefund(order: Order): Promise<Order> {
 
 export async function createOrder(email: string, raw: unknown): Promise<Order> {
   const input = rules.cleanInput(raw);
-  const pricing = { escrowBps: env.feeBps, fxMarginBps: env.fxMarginBps, inspectionFeesUsd: env.inspectionFeesUsd };
+  const pricing = { escrowBps: env.feeBps, escrowMinNgn: env.feeMinNgn, fxMarginBps: env.fxMarginBps, inspectionFeesUsd: env.inspectionFeesUsd };
   const order = rules.createOrder(input, email, { id: randomUUID(), token: randomBytes(24).toString("hex") }, pricing, now());
   return insertOrder(order);
 }

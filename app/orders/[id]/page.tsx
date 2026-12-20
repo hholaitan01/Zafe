@@ -44,18 +44,18 @@ function PayCard({ order }: { order: Order }) {
         <dd className="mono">{usd(order.amountUsd)} = {ngn(q.principalKobo)}</dd>
         <dt>Exchange margin</dt>
         <dd className="mono">{ngn(q.fxMarginKobo)}</dd>
-        <dt>Escrow fee ({escrowBps / 100}%)</dt>
+        <dt>Escrow fee ({escrowBps / 100}%{order.fees.escrowMinKobo ? `, at least ${ngn(order.fees.escrowMinKobo)}` : ""})</dt>
         <dd className="mono">{ngn(q.feeKobo)}</dd>
         {inspection && (
           <>
-            <dt>Factory inspection ({inspection.city})</dt>
+            <dt>Inspection ({inspection.city})</dt>
             <dd className="mono">{ngn(q.inspectionKobo)}</dd>
           </>
         )}
         <dt>Total to pay</dt>
         <dd className="mono" style={{ fontSize: "var(--t-md)" }}>{ngn(q.totalKobo)}</dd>
       </dl>
-      <p className="hint">Market rate today is ₦{rate.toLocaleString("en-NG")}. Your rate is fixed when you pay. Nothing reaches the supplier until you release a stage.</p>
+      <p className="hint">Our payout partner's rate today is ₦{rate.toLocaleString("en-NG")}. Your rate is fixed when you pay. Nothing reaches the supplier until you release a stage.</p>
       <div className="row">
         <ActionButton url={`/api/orders/${order.id}/pay`} label="Pay now" busyLabel="Opening payment…" redirect />
         <ActionButton url={`/api/orders/${order.id}/cancel`} label="Cancel order" busyLabel="Cancelling…" variant="ghost" confirm="Cancel this order?" />
@@ -129,7 +129,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
 
           {order.inspection && order.payment?.paidAt && (
             <section className="card stack">
-              <h2>Factory inspection</h2>
+              <h2>Inspection</h2>
               {order.inspection.report ? (
                 <>
                   <p>{order.inspection.report.note}</p>
@@ -144,7 +144,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   </p>
                 </>
               ) : (
-                <p className="muted">An agent will visit the factory in {order.inspection.city}. The report appears here before you release a stage.</p>
+                <p className="muted">An agent is being booked for your inspection ({order.inspection.city}). The report appears here before you release a stage.</p>
               )}
             </section>
           )}

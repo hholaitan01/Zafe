@@ -32,6 +32,7 @@ export interface NewOrderInput {
 
 export interface Pricing {
   escrowBps: number;
+  escrowMinNgn: number;
   fxMarginBps: number;
   inspectionFeesUsd: Record<string, number>;
 }
@@ -91,8 +92,8 @@ const clone = (o: Order): Order => structuredClone(o);
 
 export function createOrder(input: NewOrderInput, importerEmail: string, ids: { id: string; token: string }, pricing: Pricing, now: string): Order {
   const city = input.inspectionCity;
-  if (city && !Object.hasOwn(pricing.inspectionFeesUsd, city)) fail("Choose an inspection city from the list.");
-  const fees: Fees = { escrowBps: pricing.escrowBps, fxMarginBps: pricing.fxMarginBps };
+  if (city && !Object.hasOwn(pricing.inspectionFeesUsd, city)) fail("Choose an inspection from the list.");
+  const fees: Fees = { escrowBps: pricing.escrowBps, escrowMinKobo: Math.round(pricing.escrowMinNgn * 100), fxMarginBps: pricing.fxMarginBps };
   if (city) fees.inspection = { city, usd: pricing.inspectionFeesUsd[city] };
   const order: Order = {
     id: ids.id,
@@ -116,11 +117,11 @@ export function createOrder(input: NewOrderInput, importerEmail: string, ids: { 
 }
 
 export function quote(order: Pick<Order, "amountUsd" | "fees">, marketRate: number): Quote {
-  const { escrowBps, fxMarginBps, inspection } = order.fees;
+  const { escrowBps, escrowMinKobo, fxMarginBps, inspection } = order.fees;
   const rate = Math.round(marketRate * (10_000 + fxMarginBps)) / 10_000;
   const principalKobo = Math.round(order.amountUsd * marketRate * 100);
   const fxMarginKobo = Math.round(order.amountUsd * rate * 100) - principalKobo;
-  const feeKobo = Math.round((principalKobo * escrowBps) / 10_000);
+  const feeKobo = Math.max(Math.round((principalKobo * escrowBps) / 10_000), escrowMinKobo ?? 0);
   const inspectionKobo = Math.round((inspection?.usd ?? 0) * marketRate * 100);
   return { marketRate, rate, principalKobo, fxMarginKobo, feeKobo, inspectionKobo, totalKobo: principalKobo + fxMarginKobo + feeKobo + inspectionKobo };
 }

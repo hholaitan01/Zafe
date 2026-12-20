@@ -16,8 +16,8 @@ const checks = [
 ];
 
 const faqs = () => [
-  { q: "What does Zafe cost?", a: `An escrow fee of ${env.feeBps / 100}% of the order value, plus a ${env.fxMarginBps / 100}% margin on the exchange rate. You see both, and the locked rate, before you pay. Creating an order is free.` },
-  { q: "Can someone check the factory?", a: "Yes. Add an inspection when you create the order. An agent visits the factory before you release money, for a flat fee set by city and paid with your order." },
+  { q: "What does Zafe cost?", a: `An escrow fee of ${env.feeBps / 100}% of the order value (at least ₦${env.feeMinNgn.toLocaleString("en-NG")}), plus a ${env.fxMarginBps / 100}% margin on the exchange rate. You see both, and the locked rate, before you pay. Creating an order is free.` },
+  { q: "Can someone check the factory?", a: "Yes. Add an inspection when you create the order. An agent visits the factory or warehouse before you release money, for a flat fee set by location and paid with your order." },
   { q: "Does my supplier need to sign up?", a: "No. Your supplier gets a private link, in English and Chinese, to accept the order and post proof at each stage." },
   { q: "What if the supplier never ships?", a: "Open a dispute. Any amount not yet released is refunded to you if the supplier cannot show the goods were shipped." },
   { q: "What if I don't respond to the supplier's proof?", a: `Proof that gets no reply for ${env.autoReleaseDays} days is released automatically, so suppliers are not left waiting. Open a dispute before then if something is wrong.` },

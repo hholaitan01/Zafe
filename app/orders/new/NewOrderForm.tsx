@@ -113,10 +113,10 @@ export default function NewOrderForm({ inspectionFees }: { inspectionFees: Recor
       {Object.keys(inspectionFees).length > 0 && (
         <section className="card stack">
           <div className="stack" style={{ gap: 4 }}>
-            <h2>Factory inspection</h2>
-            <p className="muted">Optional. An agent visits the factory and checks the goods before you release money. The flat fee is paid with your order.</p>
+            <h2>Inspection</h2>
+            <p className="muted">Optional. An agent visits the factory or warehouse and checks the goods before you release money. The flat fee is paid with your order.</p>
           </div>
-          {select("inspectionCity", "Factory city", [
+          {select("inspectionCity", "Where to inspect", [
             ["", "No inspection"],
             ...Object.entries(inspectionFees).map(([city, fee]): [string, string] => [city, `${city} · $${fee}`]),
           ])}

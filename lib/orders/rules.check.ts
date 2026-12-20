@@ -23,17 +23,18 @@ assert.equal(input.amountUsd, 10000.01);
 assert.throws(() => r.cleanInput({ ...input, amountUsd: 50 }), r.OrderError);
 assert.throws(() => r.cleanInput({ ...input, supplier: { ...input.supplier, bank: { ...input.supplier.bank, swift: "BAD" } } }), r.OrderError);
 
-const pricing = { escrowBps: 100, fxMarginBps: 150, inspectionFeesUsd: { Yiwu: 150 } };
+const pricing = { escrowBps: 100, escrowMinNgn: 25_000, fxMarginBps: 100, inspectionFeesUsd: { "Yiwu factory": 200 } };
 assert.throws(() => r.createOrder({ ...input, inspectionCity: "Atlantis" }, "a@b.co", { id: "x", token: "x" }, pricing, now), r.OrderError);
 
-let o = r.createOrder({ ...input, inspectionCity: "Yiwu" }, "Ade@Example.com", { id: "o1", token: "t1" }, pricing, now);
-assert.deepEqual(o.fees, { escrowBps: 100, fxMarginBps: 150, inspection: { city: "Yiwu", usd: 150 } });
+let o = r.createOrder({ ...input, inspectionCity: "Yiwu factory" }, "Ade@Example.com", { id: "o1", token: "t1" }, pricing, now);
+assert.deepEqual(o.fees, { escrowBps: 100, escrowMinKobo: 2_500_000, fxMarginBps: 100, inspection: { city: "Yiwu factory", usd: 200 } });
 const q = r.quote(o, 1500);
-assert.equal(q.rate, 1522.5);
+assert.equal(q.rate, 1515);
 assert.equal(q.principalKobo, 1_500_001_500);
-assert.equal(q.fxMarginKobo, 22_500_023);
+assert.equal(q.fxMarginKobo, 15_000_015);
 assert.equal(q.feeKobo, 15_000_015);
-assert.equal(q.inspectionKobo, 22_500_000);
+assert.equal(q.inspectionKobo, 30_000_000);
+assert.equal(r.quote({ amountUsd: 100, fees: o.fees }, 1500).feeKobo, 2_500_000);
 assert.equal(q.totalKobo, q.principalKobo + q.fxMarginKobo + q.feeKobo + q.inspectionKobo);
 assert.equal(o.importerEmail, "ade@example.com");
 assert.deepEqual(o.milestones.map((m) => m.percent), [30, 40, 30]);
@@ -79,7 +80,7 @@ const paid = r.resolveDispute(o, "supplier", now);
 assert.equal(paid.status, "completed");
 assert.ok(paid.milestones.every((m) => m.status === "released" && m.payout));
 
-let c = r.createOrder({ ...input, inspectionCity: "Yiwu" }, "a@b.co", { id: "o2", token: "t2" }, pricing, now);
+let c = r.createOrder({ ...input, inspectionCity: "Yiwu factory" }, "a@b.co", { id: "o2", token: "t2" }, pricing, now);
 c = r.fund(r.startPayment(c, "ref2", r.quote(c, 1500)), "ref2", now);
 assert.equal(r.cancelOrder(c, now).refund?.kobo, q.totalKobo);
 c = r.recordInspection(c, { note: "Seen", url: "" }, now);

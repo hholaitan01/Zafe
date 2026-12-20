@@ -7,7 +7,7 @@ The importer pays in naira. Zafe holds the money and pays the supplier in stages
 ## How an order works
 
 1. **Create.** The importer enters the supplier, their bank details (locked once saved), the goods and the payment terms: 30/70, 30/40/30 or 100% on shipment. An optional check reads the supplier's messages for scam signs.
-2. **Pay.** The importer pays the dollar amount in naira through Paystack, at a rate locked on the order. Zafe earns three ways, all shown before payment: an escrow fee on the order value, a margin on the exchange rate, and a flat fee per factory inspection, priced by city.
+2. **Pay.** The importer pays the dollar amount in naira through Paystack, at a rate locked on the order. Zafe earns three ways, all shown before payment: an escrow fee on the order value with a naira minimum, a margin on the payout partner's exchange rate, and a flat fee per inspection visit, priced by location.
 3. **Supplier accepts.** The supplier opens a private bilingual (English and Chinese) link, accepts the order and submits proof for each milestone: photos, a bill of lading, a tracking link.
 4. **Release.** The importer releases each milestone. A milestone with proof releases on its own after a set number of days if the importer does nothing.
 5. **Pay out.** An admin verifies the supplier's bank account, sends the transfer and records its reference.

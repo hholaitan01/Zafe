@@ -26,8 +26,9 @@ export const env = {
     .map((e) => e.trim().toLowerCase())
     .filter(Boolean),
   feeBps: num(process.env.ZAFE_FEE_BPS, 100),
-  fxMarginBps: num(process.env.ZAFE_FX_MARGIN_BPS, 150),
-  inspectionFeesUsd: cityFees(process.env.ZAFE_INSPECTION_FEES_USD || "Guangzhou:150,Shenzhen:150,Foshan:150,Yiwu:150,Ningbo:180,Shanghai:180,Other:250"),
+  feeMinNgn: num(process.env.ZAFE_FEE_MIN_NGN, 25000),
+  fxMarginBps: num(process.env.ZAFE_FX_MARGIN_BPS, 100),
+  inspectionFeesUsd: cityFees(process.env.ZAFE_INSPECTION_FEES_USD || "Guangzhou warehouse:60,Yiwu warehouse:60,Guangzhou factory:200,Foshan factory:200,Shenzhen factory:200,Dongguan factory:200,Yiwu factory:200,Other coastal factory:300,Inland or remote factory:350"),
   usdNgnRate: num(process.env.ZAFE_USD_NGN_RATE, 0),
   autoReleaseDays: num(process.env.ZAFE_AUTO_RELEASE_DAYS, 7),
 };

@@ -40,6 +40,7 @@ export interface Milestone {
 
 export interface Fees {
   escrowBps: number;
+  escrowMinKobo: number;
   fxMarginBps: number;
   inspection?: { city: string; usd: number };
 }
