@@ -1,0 +1,36 @@
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
+import { authLive, env } from "@/lib/env";
+
+export const DEMO_COOKIE = "zafe_demo";
+
+export async function supabaseServer() {
+  const store = await cookies();
+  return createServerClient(env.supabaseUrl, env.supabaseAnonKey, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => {
+        try {
+          list.forEach(({ name, value, options }) => store.set(name, value, options));
+        } catch {
+          // Server components cannot set cookies. The middleware refreshes the session instead.
+        }
+      },
+    },
+  });
+}
+
+export async function currentEmail(): Promise<string | null> {
+  if (!authLive()) {
+    const email = (await cookies()).get(DEMO_COOKIE)?.value;
+    return email ? decodeURIComponent(email).toLowerCase() : null;
+  }
+  const { data } = await (await supabaseServer()).auth.getUser();
+  return data.user?.email?.toLowerCase() ?? null;
+}
+
+export function isAdminEmail(email: string | null): boolean {
+  if (!email) return false;
+  if (!authLive()) return true;
+  return env.adminEmails.includes(email);
+}

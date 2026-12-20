@@ -1,32 +1,26 @@
-# Zafe — project memory
+# Zafe: project memory
 
-AI-powered escrow for peer-to-peer trades. Next.js 15 (App
-Router) · React 19 · TypeScript · Supabase · deployed on Vercel.
+Escrow for Nigerian importers paying Chinese suppliers. Next.js 15 (App Router),
+React 19, TypeScript, Supabase, Paystack, deployed on Vercel.
 
-**Visual language (redesign in progress):** moving to a premium light "trust
-fintech" look — navy ink `#0F172A`, emerald `#059669` for the "money held safe"
-story, gold `#A16207` sparingly, Plus Jakarta Sans, soft depth on a `#F8FAFC` canvas.
-Reference: the landing page (`app/page.tsx`) + `docs/design-system.md` §v2. The
-in-app screens are being torn down and rebuilt against this; until then they
-still use the legacy dark/pink tokens.
+**Visual language:** light "trust fintech". Navy ink `#0F172A`, emerald `#059669`
+for money held safe, gold `#A16207` sparingly, Plus Jakarta Sans, `#F8FAFC` canvas.
+Tokens live in `app/globals.css` and `docs/design-system.md`.
 
-## Architecture (how the app is wired)
+## Architecture
 
-- Screens are the Figma design markup rendered by **`app/_lib/screen-html.tsx`**
-  (`ScreenHtml`). Wiring hooks: `data-nav` (navigate), `data-action` (call a
-  handler), `data-field` (input, collected + prefilled), `data-bind` (text),
-  `data-html` (inject a list), `data-photo` (avatar image), `data-money` (comma
-  formatting), `data-requires="a,b"` (disable a button until those fields fill).
-- Every backend area has a **live/demo seam**: real service when its keys are
-  set, a deterministic stand-in otherwise. Never hard-block on a key.
-  - `lib/ai` (Claude), `lib/auth` (Supabase, passwordless), `lib/deals`,
-    `lib/reputation`, `lib/sellers`, `lib/profiles`, `lib/payments` (ALAT),
-    `lib/fraud`. Client API in `lib/client`.
-- Supabase tables: `deals`, `reputations`, `sellers`, `profiles` (RLS on, no
-  policies → server uses the service-role key; the browser anon key sees
-  nothing). SQL lives next to each lib (`lib/*/schema.sql`).
-- Money-moves only reach `funded`/`completed`/`refunded` through verified/checked
-  paths — never let a client set those directly (see `app/api/deals/[id]`).
+- `lib/orders/rules.ts` holds every state change and all money maths as pure
+  functions. Change behaviour there first and cover it in `rules.check.ts`.
+- `lib/orders/service.ts` loads an order, applies a rule, saves with a version
+  check (a stale write returns 409) and talks to Paystack.
+- Every service has a live/demo seam: real when its keys are set, a local
+  stand-in otherwise. Never hard-block on a key.
+- Supabase tables `orders` and `waitlist` have RLS on and no policies, so only
+  the server (service-role key) reads or writes them. SQL in `supabase/schema.sql`.
+- Money only moves through checked paths: payment is verified with Paystack
+  before an order is funded, payouts need a verified supplier and a transfer
+  reference, refunds are recorded and retried from `/admin`.
+- Keep comments to the few places where the reason is not obvious from the code.
 
 ## Design system — FOLLOW IT (docs/design-system.md)
 
@@ -35,8 +29,8 @@ radius, weight, and animation value. Design system first; no one-off values.
 
 ### Avoid vibe-coded / AI patterns (apply consistently)
 
-**Color & visual** — no generic/rainbow gradients (purple is brand only, as
-`#E4144F → #7C3AED`, used sparingly). No sparkles or emojis in headings. No
+**Color & visual** — no generic/rainbow gradients (the brand is navy and emerald,
+no purple). No sparkles or emojis in headings. No
 generic glowing hover effects.
 
 **Typography** — one weight hierarchy (800 headings / 700 buttons / 600 labels /
