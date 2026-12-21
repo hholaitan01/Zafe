@@ -27,7 +27,7 @@ export default function SupplierActions({ token, accepted, current, days }: Prop
       <section className="card stack">
         <h2>
           Accept the order
-          <span className="muted" style={{ display: "block", fontWeight: 400, fontSize: "0.9em" }}>接受订单</span>
+          <span className="muted zh" lang="zh-Hans" style={{ display: "block", fontWeight: 400, fontSize: "0.9em" }}>接受订单</span>
         </h2>
         <p className="muted">By accepting you confirm the goods, the amount and the bank account above. 接受即表示您确认上述货物、金额和收款账户。</p>
         <button className="btn btn-primary btn-block" disabled={busy} onClick={() => send({ action: "accept" })}>
@@ -69,7 +69,7 @@ export default function SupplierActions({ token, accepted, current, days }: Prop
     >
       <h2>
         Submit proof: {current.label}
-        <span className="muted" style={{ display: "block", fontWeight: 400, fontSize: "0.9em" }}>提交证明：{current.labelZh}</span>
+        <span className="muted zh" lang="zh-Hans" style={{ display: "block", fontWeight: 400, fontSize: "0.9em" }}>提交证明：{current.labelZh}</span>
       </h2>
       {current.rejected && (
         <div className="note note-danger">

@@ -51,7 +51,7 @@ export function ActionButton(props: {
       else router.refresh();
     });
   return (
-    <span className="stack" style={{ gap: 6 }}>
+    <span className="stack" style={{ gap: 8 }}>
       <button className={`btn btn-${props.variant ?? "primary"}${props.size ? " btn-sm" : ""}`} onClick={click} disabled={busy}>
         {busy && <Spinner />}
         {busy ? props.busyLabel : props.label}

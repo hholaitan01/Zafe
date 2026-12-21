@@ -9,7 +9,7 @@ export default function Milestones({ order, action }: { order: Order; action?: (
       {order.milestones.map((m, i) => (
         <div key={m.id} className="list-item row" style={{ alignItems: "flex-start", gap: 16 }}>
           <span className={`step-dot ${m.status === "released" ? "done" : m.status === "submitted" ? "active" : ""}`}>{i + 1}</span>
-          <div className="stack" style={{ gap: 6, flex: 1, minWidth: 0 }}>
+          <div className="stack" style={{ gap: 8, flex: 1, minWidth: 0 }}>
             <div className="row between">
               <strong>{m.label}</strong>
               <span className="mono">

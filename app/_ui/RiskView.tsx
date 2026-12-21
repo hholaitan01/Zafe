@@ -9,7 +9,7 @@ export default function RiskView({ risk }: { risk: RiskResult }) {
       <strong>{TITLE[risk.level]}</strong>
       <span>{risk.summary}</span>
       {risk.flags.length > 0 && (
-        <ul className="stack" style={{ gap: 6, paddingLeft: 18 }}>
+        <ul className="stack" style={{ gap: 8, paddingLeft: 20 }}>
           {risk.flags.map((f) => (
             <li key={f.label}>
               <strong>{f.label}:</strong> {f.detail}
