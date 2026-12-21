@@ -31,6 +31,9 @@ export const env = {
   inspectionFeesUsd: cityFees(process.env.ZAFE_INSPECTION_FEES_USD || "Guangzhou warehouse:60,Yiwu warehouse:60,Guangzhou factory:200,Foshan factory:200,Shenzhen factory:200,Dongguan factory:200,Yiwu factory:200,Other coastal factory:300,Inland or remote factory:350"),
   usdNgnRate: num(process.env.ZAFE_USD_NGN_RATE, 0),
   autoReleaseDays: num(process.env.ZAFE_AUTO_RELEASE_DAYS, 7),
+  resendKey: process.env.RESEND_API_KEY ?? "",
+  emailFrom: process.env.ZAFE_EMAIL_FROM ?? "",
+  emailReplyTo: process.env.ZAFE_EMAIL_REPLY_TO ?? "",
 };
 
 export const authLive = () => Boolean(env.supabaseUrl && env.supabaseAnonKey);

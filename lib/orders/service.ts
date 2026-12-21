@@ -1,6 +1,8 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { env, paystackLive } from "@/lib/env";
+import { sendAlerts } from "@/lib/email";
 import { initializePayment, refundPayment, verifyPayment } from "@/lib/paystack";
+import { alertsFor } from "./alerts";
 import * as rules from "./rules";
 import { getByPaymentRef, getByToken, getOrder, insertOrder, listByStatus, saveOrder } from "./store";
 import type { Order } from "./types";
@@ -15,7 +17,10 @@ export function marketRate(): number {
 
 async function update(order: Order, change: (o: Order) => Order): Promise<Order> {
   const next = change(order);
-  return next === order ? order : saveOrder(next, order.version);
+  if (next === order) return order;
+  const saved = await saveOrder(next, order.version);
+  await sendAlerts(alertsFor(order, saved, { appUrl: env.appUrl, adminEmails: env.adminEmails, autoReleaseDays: env.autoReleaseDays }));
+  return saved;
 }
 
 async function load(id: string): Promise<Order> {
