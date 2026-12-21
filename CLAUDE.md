@@ -33,8 +33,9 @@ radius, weight, and animation value. Design system first; no one-off values.
 no purple). No sparkles or emojis in headings. No
 generic glowing hover effects.
 
-**Typography** — one weight hierarchy (800 headings / 700 buttons / 600 labels /
-400 body); no oversized heading + ultra-thin body. Uniform line-height and
+**Typography** — one weight hierarchy (600 headings and buttons / 500 labels
+and emphasis / 400 body); no oversized heading + ultra-thin body. Sentence case,
+no uppercase tracked labels, tight tracking only on h1 and the hero. Uniform line-height and
 spacing. Stick to the type scale.
 
 **Layout & components** — identical component placement across pages (back arrow

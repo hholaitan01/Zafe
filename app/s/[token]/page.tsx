@@ -23,7 +23,7 @@ function Bi({ en, zh }: { en: string; zh: string }) {
   return (
     <>
       {en}
-      <span className="muted" style={{ display: "block", fontWeight: 400, fontSize: "0.9em" }}>{zh}</span>
+      <span className="muted zh" lang="zh-Hans" style={{ display: "block", fontWeight: 400, fontSize: "0.9em" }}>{zh}</span>
     </>
   );
 }
@@ -44,7 +44,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ token
   const current = order.milestones.find((m) => m.status === "pending" || m.status === "submitted");
 
   return (
-    <main className="page">
+    <main className="page zh">
       <div className="wrap narrow stack-lg">
         <img src="/brand/zafe-lockup.svg" alt="Zafe" style={{ height: 28, width: "auto" }} />
         <div className="stack" style={{ gap: 8 }}>
@@ -103,7 +103,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ token
               <div key={m.id} className="list-item row between" style={{ alignItems: "flex-start" }}>
                 <div className="row" style={{ alignItems: "flex-start" }}>
                   <span className={`step-dot ${m.status === "released" ? "done" : m.status === "submitted" ? "active" : ""}`}>{i + 1}</span>
-                  <div className="stack" style={{ gap: 2 }}>
+                  <div className="stack" style={{ gap: 4 }}>
                     <strong><Bi en={m.label} zh={m.labelZh} /></strong>
                     <span className="small muted">{stage(m)}</span>
                   </div>

@@ -13,7 +13,7 @@ export default async function NewOrder() {
       <TopBar />
       <main className="page">
         <div className="wrap narrow stack-lg">
-          <div className="stack" style={{ gap: 6 }}>
+          <div className="stack" style={{ gap: 8 }}>
             <h1>New order</h1>
             <p className="muted">Copy the details from your supplier's proforma invoice.</p>
           </div>

@@ -17,7 +17,7 @@ export default function BillOfLadingForm({ orderId, milestoneId }: { orderId: st
     });
   };
   return (
-    <div className="stack" style={{ gap: 6 }}>
+    <div className="stack" style={{ gap: 8 }}>
       <input className="input" placeholder="What is wrong (needed to reject)" value={note} onChange={(e) => setNote(e.target.value)} />
       <div className="row">
         <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => send("bl-accept")}>

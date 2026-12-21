@@ -23,22 +23,66 @@ const faqs = () => [
   { q: "What if I don't respond to the supplier's proof?", a: `Deposit proof that gets no reply for ${env.autoReleaseDays} days is released automatically, so production is not held up. The balance never releases on its own: it needs a passed inspection and an accepted bill of lading.` },
 ];
 
+function OrderPreview() {
+  return (
+    <figure className="card preview stack fade-up" aria-label="Example of an order held in Zafe escrow">
+      <div className="row between">
+        <div className="stack" style={{ gap: 4 }}>
+          <span className="small muted">Example order</span>
+          <strong>400 office chairs, Foshan factory</strong>
+        </div>
+        <strong className="mono" style={{ fontSize: "var(--t-md)" }}>$18,400.00</strong>
+      </div>
+      <div>
+        <div className="preview-row">
+          <span className="step-dot done">1</span>
+          <div className="stack" style={{ gap: 4, flex: 1 }}>
+            <span>Deposit: production starts</span>
+            <span className="small muted mono">30% · $5,520.00</span>
+          </div>
+          <span className="badge badge-safe">Released</span>
+        </div>
+        <div className="preview-row">
+          <span className="step-dot active">2</span>
+          <div className="stack" style={{ gap: 4, flex: 1 }}>
+            <span>Balance: goods shipped</span>
+            <span className="small muted mono">70% · $12,880.00</span>
+          </div>
+          <span className="badge badge-gold">Held</span>
+        </div>
+      </div>
+      <div className="note small stack" style={{ gap: 4 }}>
+        <span className="lock">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <rect x="4" y="11" width="16" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+          </svg>
+          Supplier bank details locked when the order was created
+        </span>
+        <span className="muted">The balance is paid after the factory inspection passes and Zafe accepts the bill of lading</span>
+      </div>
+    </figure>
+  );
+}
+
 export default function Home() {
   return (
     <>
       <TopBar />
       <main>
         <section className="section">
-          <div className="wrap stack-lg">
-            <div className="stack fade-up" style={{ maxWidth: 760 }}>
-              <span className="badge badge-safe" style={{ alignSelf: "flex-start" }}>Escrow for importers</span>
-              <h1 className="hero-title">Pay Chinese suppliers without losing your money to a scam.</h1>
-              <p className="lead">Zafe holds your payment and releases it to the supplier in stages, as production starts and the goods ship. If the supplier does not deliver, what is left comes back to you.</p>
+          <div className="wrap hero">
+            <div className="stack-lg fade-up">
+              <div className="stack">
+                <h1 className="hero-title">Pay Chinese suppliers without losing your money to a scam</h1>
+                <p className="lead">Zafe holds your payment and releases it to the supplier in stages, as production starts and the goods ship. If the supplier does not deliver, what is left comes back to you.</p>
+              </div>
+              <div className="stack" style={{ maxWidth: 520, gap: 12 }}>
+                <Waitlist />
+                <Link href="/login" className="small muted">Already invited? Sign in</Link>
+              </div>
             </div>
-            <div className="stack fade-up" style={{ maxWidth: 560, gap: 12 }}>
-              <Waitlist />
-              <Link href="/login" className="small muted">Already invited? Sign in</Link>
-            </div>
+            <OrderPreview />
           </div>
         </section>
 
@@ -47,8 +91,8 @@ export default function Home() {
             <h2>How it works</h2>
             <div className="grid3">
               {steps.map((s, i) => (
-                <div key={s.title} className="stack" style={{ gap: 8 }}>
-                  <span className="step-dot active">{i + 1}</span>
+                <div key={s.title} className="stack" style={{ gap: 12 }}>
+                  <span className="step-dot">{i + 1}</span>
                   <h3>{s.title}</h3>
                   <p className="muted">{s.body}</p>
                 </div>

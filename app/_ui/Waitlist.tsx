@@ -12,7 +12,7 @@ export default function Waitlist() {
   if (result) {
     const link = result.code ? `${window.location.origin}/?ref=${result.code}` : "";
     return (
-      <div className="note note-safe stack" style={{ gap: 6 }}>
+      <div className="note note-safe stack" style={{ gap: 8 }}>
         <strong>You are on the list{result.position ? ` at number ${result.position}` : ""}.</strong>
         {link && <span>Share your link to move up: {link}</span>}
       </div>
