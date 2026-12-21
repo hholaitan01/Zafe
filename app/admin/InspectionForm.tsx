@@ -13,7 +13,7 @@ export default function InspectionForm({ orderId }: { orderId: string }) {
   return (
     <form
       className="stack"
-      style={{ gap: 6 }}
+      style={{ gap: 8 }}
       onSubmit={(e) => {
         e.preventDefault();
         if (result === "failed" && !window.confirm("A failed inspection opens a dispute and freezes the balance. Continue?")) return;

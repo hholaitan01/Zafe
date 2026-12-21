@@ -115,7 +115,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 if (!active || !m || m.status !== "submitted") return null;
                 if (m.kind === "shipment" || !canRelease(order, m)) return <span className="hint">{LOCKED_BALANCE} Zafe releases it once both are in.</span>;
                 return (
-                  <div className="stack" style={{ gap: 6 }}>
+                  <div className="stack" style={{ gap: 8 }}>
                     <div>
                       <ActionButton url={`/api/orders/${order.id}/release`} payload={{ milestoneId: mid }} label="Release this payment" busyLabel="Releasing…" confirm="Release this payment to the supplier? This cannot be undone." />
                     </div>

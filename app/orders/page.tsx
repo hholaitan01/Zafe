@@ -32,11 +32,11 @@ export default async function Orders() {
               {orders.map((o) => (
                 <Link key={o.id} href={`/orders/${o.id}`} className="card card-link">
                   <div className="row between">
-                    <div className="stack" style={{ gap: 2 }}>
+                    <div className="stack" style={{ gap: 4 }}>
                       <strong>{o.supplier.company}</strong>
                       <span className="small muted">{o.goods.description}</span>
                     </div>
-                    <div className="stack" style={{ gap: 6, alignItems: "flex-end" }}>
+                    <div className="stack" style={{ gap: 8, alignItems: "flex-end" }}>
                       <strong className="mono">{usd(o.amountUsd)}</strong>
                       <OrderBadge status={o.status} />
                     </div>

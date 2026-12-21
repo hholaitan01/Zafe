@@ -11,7 +11,7 @@ export default function PayoutForm({ orderId, milestoneId }: { orderId: string; 
   return (
     <form
       className="stack"
-      style={{ gap: 6 }}
+      style={{ gap: 8 }}
       onSubmit={(e) => {
         e.preventDefault();
         run(async () => {

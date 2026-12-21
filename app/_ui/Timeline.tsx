@@ -7,7 +7,7 @@ export default function Timeline({ events, importerLabel = "You" }: { events: Or
   return (
     <ol className="list" style={{ listStyle: "none" }}>
       {[...events].reverse().map((e, i) => (
-        <li key={i} className="list-item row between" style={{ padding: "10px 0" }}>
+        <li key={i} className="list-item row between" style={{ padding: "12px 0" }}>
           <span>
             <strong>{e.by === "importer" ? importerLabel : WHO[e.by]}:</strong> {e.text}
           </span>

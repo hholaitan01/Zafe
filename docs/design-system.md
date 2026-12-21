@@ -40,9 +40,11 @@ Navy is the trust anchor; emerald carries the core "your money is safe"
 message; gold is a rare premium accent. Primary CTAs are navy; the highest-intent
 "safe" CTA (Get started) may be emerald.
 
-**Type (v2):** Plus Jakarta Sans (400/500/600/700) — financial, trustworthy. Headings
-600–700 with tight tracking (`-0.03em`); body 400 at 1.5–1.6 line-height. Tabular
-figures for money and IDs.
+**Type (v2):** Plus Jakarta Sans (400/500/600) — financial, trustworthy. Headings
+and buttons 600, labels and emphasis 500, body 400 at 1.5–1.6 line-height. Tight
+tracking only from 30px up (`-0.02em`, hero `-0.03em`). Sentence case, no
+uppercase tracked labels. Tabular figures for money and IDs. On the supplier page,
+Chinese falls back to PingFang SC / Noto Sans SC through the `.zh` stack.
 
 **Depth (v2):** soft, layered shadows on a light canvas (no skeuomorphism / neumorphism).
 `--shadow-sm` hairline lift, `--shadow` for cards, `--shadow-lg` for hero/CTA. Radius 11–24.
