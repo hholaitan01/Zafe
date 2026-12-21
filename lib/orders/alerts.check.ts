@@ -42,8 +42,8 @@ assert.equal(sent.length, 0, "pricing alone sends nothing");
 step((x) => r.fund(x, "ref1", t(1)));
 assert.deepEqual(subjects(IMPORTER), ["Payment received"]);
 assert.deepEqual(subjects(SUPPLIER), ["Funds are held for your order / 订单款项已托管"]);
-assert.ok(to(SUPPLIER)[0].text.includes("https://zafe.test/s/tok1"), "supplier gets their own link");
-assert.ok(!to(IMPORTER)[0].text.includes("/s/tok1"), "importer email does not carry the supplier link");
+assert.ok(to(SUPPLIER)[0].text.split("\n").includes("Order page / 订单页面: https://zafe.test/s/tok1"), "supplier gets their own link");
+assert.ok(!to(IMPORTER)[0].text.includes("tok1"), "importer email does not carry the supplier link");
 assert.deepEqual(subjects(ADMIN), ["[Zafe admin] New funded order"]);
 
 step((x) => r.acceptOrder(x, t(2)));
