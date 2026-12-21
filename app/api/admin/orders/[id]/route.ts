@@ -1,9 +1,9 @@
 import { body, handle, HttpError, requireAdmin } from "@/lib/http";
-import { adminCheckSupplier, adminInspection, adminPayoutSent, adminResolve, adminRetryRefund } from "@/lib/orders/service";
+import { adminBillOfLading, adminCheckSupplier, adminInspection, adminPayoutSent, adminResolve, adminRetryRefund } from "@/lib/orders/service";
 
 export const POST = handle<{ id: string }>(async (req, { id }) => {
   await requireAdmin();
-  const b = await body<{ action?: string; milestoneId?: string; ref?: string; note?: string; url?: string }>(req);
+  const b = await body<{ action?: string; milestoneId?: string; ref?: string; note?: string; url?: string; result?: string }>(req);
   switch (b.action) {
     case "verify":
     case "reject":
@@ -14,7 +14,10 @@ export const POST = handle<{ id: string }>(async (req, { id }) => {
     case "payout-sent":
       return void (await adminPayoutSent(id, String(b.milestoneId ?? ""), String(b.ref ?? "")));
     case "inspection-done":
-      return void (await adminInspection(id, { note: String(b.note ?? ""), url: String(b.url ?? "") }));
+      return void (await adminInspection(id, { result: String(b.result ?? ""), note: String(b.note ?? ""), url: String(b.url ?? "") }));
+    case "bl-accept":
+    case "bl-reject":
+      return void (await adminBillOfLading(id, String(b.milestoneId ?? ""), b.action === "bl-accept" ? "accepted" : "rejected", String(b.note ?? "")));
     case "retry-refund":
       return void (await adminRetryRefund(id));
     default:

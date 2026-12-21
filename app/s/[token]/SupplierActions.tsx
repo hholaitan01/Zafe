@@ -7,7 +7,7 @@ import { post, Spinner, useAction } from "../../_ui/actions";
 interface Props {
   token: string;
   accepted: boolean;
-  current: { id: string; label: string; labelZh: string; submitted: boolean } | null;
+  current: { id: string; label: string; labelZh: string; submitted: boolean; billOfLading: boolean; rejected?: string } | null;
   days: number;
 }
 
@@ -41,6 +41,15 @@ export default function SupplierActions({ token, accepted, current, days }: Prop
 
   if (!current) return null;
 
+  if (current.submitted && current.billOfLading) {
+    return (
+      <div className="note note-safe">
+        Bill of lading submitted. Zafe pays this stage once the bill of lading is accepted and the inspection has passed.
+        <span style={{ display: "block" }}>提单已提交。提单核对通过且验货合格后，Zafe 将支付此阶段款项。</span>
+      </div>
+    );
+  }
+
   if (current.submitted) {
     return (
       <div className="note note-safe">
@@ -62,13 +71,19 @@ export default function SupplierActions({ token, accepted, current, days }: Prop
         Submit proof: {current.label}
         <span className="muted" style={{ display: "block", fontWeight: 400, fontSize: "0.9em" }}>提交证明：{current.labelZh}</span>
       </h2>
+      {current.rejected && (
+        <div className="note note-danger">
+          Zafe could not accept the bill of lading: {current.rejected}. Please submit it again.
+          <span style={{ display: "block" }}>Zafe 无法接受该提单：{current.rejected}。请重新提交。</span>
+        </div>
+      )}
       <label className="field">
         <span>What was done · 完成情况说明</span>
         <textarea className="input" required value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Production started on 12 March. Bill of lading number COSU1234567. 例如：3月12日开始生产。提单号 COSU1234567。" />
       </label>
       <label className="field">
-        <span>Link to photos or documents (optional) · 照片或文件链接（可选）</span>
-        <input className="input" type="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
+        <span>{current.billOfLading ? "Link to the bill of lading · 提单链接" : "Link to photos or documents (optional) · 照片或文件链接（可选）"}</span>
+        <input className="input" type="url" required={current.billOfLading} placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
       </label>
       <button className="btn btn-primary btn-block" disabled={busy}>
         {busy && <Spinner />}

@@ -6,7 +6,7 @@ import Waitlist from "./_ui/Waitlist";
 const steps = [
   { title: "Create the order", body: "Enter the supplier, the goods and the bank details from the proforma invoice. The bank details lock once the order exists." },
   { title: "Pay into escrow in naira", body: "You pay by card or bank transfer. The money is held by Zafe, not sent to the supplier." },
-  { title: "Release in stages", body: "The supplier posts proof at each stage: production started, then the bill of lading. You release each part only when it checks out." },
+  { title: "Inspect, then pay", body: "The deposit starts production. The balance goes to the supplier only after an agent passes the goods and Zafe accepts the bill of lading." },
 ];
 
 const checks = [
@@ -17,10 +17,10 @@ const checks = [
 
 const faqs = () => [
   { q: "What does Zafe cost?", a: `An escrow fee of ${env.feeBps / 100}% of the order value (at least ₦${env.feeMinNgn.toLocaleString("en-NG")}), plus a ${env.fxMarginBps / 100}% margin on the exchange rate. You see both, and the locked rate, before you pay. Creating an order is free.` },
-  { q: "Can someone check the factory?", a: "Yes. Add an inspection when you create the order. An agent visits the factory or warehouse before you release money, for a flat fee set by location and paid with your order." },
+  { q: "Who checks the goods?", a: "Every order includes an inspection. An agent checks the goods at the factory or warehouse before they ship, for a flat fee set by location and paid with your order. If the goods fail, the balance stays frozen while the dispute is settled." },
   { q: "Does my supplier need to sign up?", a: "No. Your supplier gets a private link, in English and Chinese, to accept the order and post proof at each stage." },
   { q: "What if the supplier never ships?", a: "Open a dispute. Any amount not yet released is refunded to you if the supplier cannot show the goods were shipped." },
-  { q: "What if I don't respond to the supplier's proof?", a: `Proof that gets no reply for ${env.autoReleaseDays} days is released automatically, so suppliers are not left waiting. Open a dispute before then if something is wrong.` },
+  { q: "What if I don't respond to the supplier's proof?", a: `Deposit proof that gets no reply for ${env.autoReleaseDays} days is released automatically, so production is not held up. The balance never releases on its own: it needs a passed inspection and an accepted bill of lading.` },
 ];
 
 export default function Home() {
@@ -88,7 +88,11 @@ export default function Home() {
       <footer className="footer">
         <div className="wrap row between">
           <span>© {new Date().getFullYear()} Zafe</span>
-          <span>Lagos, Nigeria</span>
+          <span className="row">
+            <Link href="/terms">Terms</Link>
+            <Link href="/privacy">Privacy</Link>
+            <span>Lagos, Nigeria</span>
+          </span>
         </div>
       </footer>
     </>

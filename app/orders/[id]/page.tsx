@@ -2,7 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { currentEmail } from "@/lib/auth";
 import { env } from "@/lib/env";
 import { date, ngn, usd } from "@/lib/format";
-import { quote } from "@/lib/orders/rules";
+import { canRelease, LOCKED_BALANCE, quote } from "@/lib/orders/rules";
 import { confirmPayment, marketRate } from "@/lib/orders/service";
 import { getOrder } from "@/lib/orders/store";
 import type { Order } from "@/lib/orders/types";
@@ -46,16 +46,12 @@ function PayCard({ order }: { order: Order }) {
         <dd className="mono">{ngn(q.fxMarginKobo)}</dd>
         <dt>Escrow fee ({escrowBps / 100}%{order.fees.escrowMinKobo ? `, at least ${ngn(order.fees.escrowMinKobo)}` : ""})</dt>
         <dd className="mono">{ngn(q.feeKobo)}</dd>
-        {inspection && (
-          <>
-            <dt>Inspection ({inspection.city})</dt>
-            <dd className="mono">{ngn(q.inspectionKobo)}</dd>
-          </>
-        )}
+        <dt>Inspection ({inspection.city})</dt>
+        <dd className="mono">{ngn(q.inspectionKobo)}</dd>
         <dt>Total to pay</dt>
         <dd className="mono" style={{ fontSize: "var(--t-md)" }}>{ngn(q.totalKobo)}</dd>
       </dl>
-      <p className="hint">Our payout partner's rate today is ₦{rate.toLocaleString("en-NG")}. Your rate is fixed when you pay. Nothing reaches the supplier until you release a stage.</p>
+      <p className="hint">Our payout partner's rate today is ₦{rate.toLocaleString("en-NG")}. Your rate is fixed when you pay. {LOCKED_BALANCE}</p>
       <div className="row">
         <ActionButton url={`/api/orders/${order.id}/pay`} label="Pay now" busyLabel="Opening payment…" redirect />
         <ActionButton url={`/api/orders/${order.id}/cancel`} label="Cancel order" busyLabel="Cancelling…" variant="ghost" confirm="Cancel this order?" />
@@ -114,24 +110,30 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <h2>Payment stages</h2>
             <Milestones
               order={order}
-              action={(mid) =>
-                active && order.milestones.find((m) => m.id === mid)?.status === "submitted" ? (
+              action={(mid) => {
+                const m = order.milestones.find((x) => x.id === mid);
+                if (!active || !m || m.status !== "submitted") return null;
+                if (m.kind === "shipment" || !canRelease(order, m)) return <span className="hint">{LOCKED_BALANCE} Zafe releases it once both are in.</span>;
+                return (
                   <div className="stack" style={{ gap: 6 }}>
                     <div>
                       <ActionButton url={`/api/orders/${order.id}/release`} payload={{ milestoneId: mid }} label="Release this payment" busyLabel="Releasing…" confirm="Release this payment to the supplier? This cannot be undone." />
                     </div>
                     <span className="hint">Releases automatically after {env.autoReleaseDays} days unless you open a dispute.</span>
                   </div>
-                ) : null
-              }
+                );
+              }}
             />
           </section>
 
-          {order.inspection && order.payment?.paidAt && (
+          {order.payment?.paidAt && (
             <section className="card stack">
               <h2>Inspection</h2>
               {order.inspection.report ? (
                 <>
+                  <span className={`badge ${order.inspection.report.result === "passed" ? "badge-safe" : "badge-danger"}`} style={{ alignSelf: "flex-start" }}>
+                    {order.inspection.report.result === "passed" ? "Passed" : "Failed"}
+                  </span>
                   <p>{order.inspection.report.note}</p>
                   <p className="small muted">
                     {order.inspection.city} · {date(order.inspection.report.at)}
@@ -144,7 +146,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                   </p>
                 </>
               ) : (
-                <p className="muted">An agent is being booked for your inspection ({order.inspection.city}). The report appears here before you release a stage.</p>
+                <p className="muted">An agent is being booked for your inspection ({order.inspection.city}). The report appears here before the balance can be paid.</p>
               )}
             </section>
           )}

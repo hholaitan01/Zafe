@@ -4,7 +4,7 @@ import { env } from "@/lib/env";
 import { usd } from "@/lib/format";
 import { milestoneUsd } from "@/lib/orders/rules";
 import { getByToken } from "@/lib/orders/store";
-import type { MilestoneStatus, Order } from "@/lib/orders/types";
+import type { Milestone, MilestoneStatus, Order } from "@/lib/orders/types";
 import SupplierActions from "./SupplierActions";
 
 export const metadata: Metadata = { title: "Order for supplier", robots: { index: false, follow: false } };
@@ -15,6 +15,9 @@ const STAGE: Record<MilestoneStatus, string> = {
   released: "Released to you · 已放款",
   refunded: "Refunded to the buyer · 已退款给买家",
 };
+
+const stage = (m: Milestone) =>
+  m.kind === "shipment" && m.status === "submitted" ? "Zafe is checking the bill of lading and inspection · Zafe 正在核对提单和验货结果" : STAGE[m.status];
 
 function Bi({ en, zh }: { en: string; zh: string }) {
   return (
@@ -92,6 +95,9 @@ export default async function SupplierPage({ params }: { params: Promise<{ token
 
         <section className="card stack">
           <h2><Bi en="Payment stages" zh="付款阶段" /></h2>
+          <p className="hint">
+            <Bi en="The balance is paid after the goods pass inspection and Zafe accepts the bill of lading." zh="货物验货合格且 Zafe 确认提单后，方支付尾款。" />
+          </p>
           <div className="list">
             {order.milestones.map((m, i) => (
               <div key={m.id} className="list-item row between" style={{ alignItems: "flex-start" }}>
@@ -99,7 +105,7 @@ export default async function SupplierPage({ params }: { params: Promise<{ token
                   <span className={`step-dot ${m.status === "released" ? "done" : m.status === "submitted" ? "active" : ""}`}>{i + 1}</span>
                   <div className="stack" style={{ gap: 2 }}>
                     <strong><Bi en={m.label} zh={m.labelZh} /></strong>
-                    <span className="small muted">{STAGE[m.status]}</span>
+                    <span className="small muted">{stage(m)}</span>
                   </div>
                 </div>
                 <span className="mono">{usd(milestoneUsd(order, m.id))}</span>
@@ -112,7 +118,18 @@ export default async function SupplierPage({ params }: { params: Promise<{ token
           <SupplierActions
             token={token}
             accepted={Boolean(order.supplierAcceptedAt)}
-            current={current ? { id: current.id, label: current.label, labelZh: current.labelZh, submitted: current.status === "submitted" } : null}
+            current={
+              current
+                ? {
+                    id: current.id,
+                    label: current.label,
+                    labelZh: current.labelZh,
+                    submitted: current.status === "submitted",
+                    billOfLading: current.kind === "shipment",
+                    rejected: current.billOfLading?.status === "rejected" ? current.billOfLading.note : undefined,
+                  }
+                : null
+            }
             days={env.autoReleaseDays}
           />
         )}
