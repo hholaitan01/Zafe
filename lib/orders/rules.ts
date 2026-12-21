@@ -1,4 +1,4 @@
-import type { Fees, Goods, Milestone, Order, OrderEvent, Quote, RiskResult, Supplier } from "./types";
+import type { Fees, Goods, Milestone, MilestoneKind, Order, OrderEvent, Quote, RiskResult, Supplier } from "./types";
 
 export class OrderError extends Error {}
 
@@ -6,18 +6,22 @@ function fail(message: string): never {
   throw new OrderError(message);
 }
 
+type Stage = { kind: MilestoneKind; label: string; zh: string; percent: number };
+
 export const TERMS = {
   "30-70": [
-    { label: "Deposit: production starts", zh: "定金：开始生产", percent: 30 },
-    { label: "Balance: goods shipped (bill of lading)", zh: "尾款：货物已发运（提单）", percent: 70 },
+    { kind: "deposit", label: "Deposit: production starts", zh: "定金：开始生产", percent: 30 },
+    { kind: "shipment", label: "Balance: goods shipped (bill of lading)", zh: "尾款：货物已发运（提单）", percent: 70 },
   ],
   "30-40-30": [
-    { label: "Deposit: production starts", zh: "定金：开始生产", percent: 30 },
-    { label: "Goods shipped (bill of lading)", zh: "货物已发运（提单）", percent: 40 },
-    { label: "Goods arrive in Nigeria", zh: "货物抵达尼日利亚", percent: 30 },
+    { kind: "deposit", label: "Deposit: production starts", zh: "定金：开始生产", percent: 30 },
+    { kind: "shipment", label: "Goods shipped (bill of lading)", zh: "货物已发运（提单）", percent: 40 },
+    { kind: "arrival", label: "Goods arrive in Nigeria", zh: "货物抵达尼日利亚", percent: 30 },
   ],
-  "100": [{ label: "Full payment: goods shipped (bill of lading)", zh: "全款：货物已发运（提单）", percent: 100 }],
-} as const;
+  "100": [{ kind: "shipment", label: "Full payment: goods shipped (bill of lading)", zh: "全款：货物已发运（提单）", percent: 100 }],
+} as const satisfies Record<string, readonly Stage[]>;
+
+export const LOCKED_BALANCE = "The balance is paid only after a passed inspection and an accepted bill of lading.";
 
 export type TermsKey = keyof typeof TERMS;
 
@@ -26,7 +30,7 @@ export interface NewOrderInput {
   goods: Goods;
   amountUsd: number;
   terms: TermsKey;
-  inspectionCity?: string;
+  inspectionCity: string;
   risk?: RiskResult;
 }
 
@@ -76,8 +80,10 @@ export function cleanInput(raw: unknown): NewOrderInput {
   if (!SWIFT.test(supplier.bank.swift)) fail("The SWIFT code should be 8 or 11 letters and digits.");
   if (!goods.description || !goods.quantity) fail("Describe the goods and the quantity.");
   if (!Number.isFinite(amountUsd) || amountUsd < 100 || amountUsd > 1_000_000) fail("The order value must be between $100 and $1,000,000.");
+  const inspectionCity = text(r.inspectionCity, 60);
+  if (!inspectionCity) fail("Choose where the goods will be inspected.");
 
-  return { supplier, goods, amountUsd, terms, inspectionCity: text(r.inspectionCity, 60) || undefined, risk: cleanRisk(r.risk) };
+  return { supplier, goods, amountUsd, terms, inspectionCity, risk: cleanRisk(r.risk) };
 }
 
 function cleanRisk(raw: unknown): RiskResult | undefined {
@@ -92,9 +98,13 @@ const clone = (o: Order): Order => structuredClone(o);
 
 export function createOrder(input: NewOrderInput, importerEmail: string, ids: { id: string; token: string }, pricing: Pricing, now: string): Order {
   const city = input.inspectionCity;
-  if (city && !Object.hasOwn(pricing.inspectionFeesUsd, city)) fail("Choose an inspection from the list.");
-  const fees: Fees = { escrowBps: pricing.escrowBps, escrowMinKobo: Math.round(pricing.escrowMinNgn * 100), fxMarginBps: pricing.fxMarginBps };
-  if (city) fees.inspection = { city, usd: pricing.inspectionFeesUsd[city] };
+  if (!city || !Object.hasOwn(pricing.inspectionFeesUsd, city)) fail("Choose an inspection from the list.");
+  const fees: Fees = {
+    escrowBps: pricing.escrowBps,
+    escrowMinKobo: Math.round(pricing.escrowMinNgn * 100),
+    fxMarginBps: pricing.fxMarginBps,
+    inspection: { city, usd: pricing.inspectionFeesUsd[city] },
+  };
   const order: Order = {
     id: ids.id,
     version: 0,
@@ -106,8 +116,8 @@ export function createOrder(input: NewOrderInput, importerEmail: string, ids: { 
     goods: input.goods,
     amountUsd: input.amountUsd,
     fees,
-    inspection: city ? { city } : undefined,
-    milestones: TERMS[input.terms].map((t, i): Milestone => ({ id: `m${i + 1}`, label: t.label, labelZh: t.zh, percent: t.percent, status: "pending" })),
+    inspection: { city },
+    milestones: TERMS[input.terms].map((t, i): Milestone => ({ id: `m${i + 1}`, kind: t.kind, label: t.label, labelZh: t.zh, percent: t.percent, status: "pending" })),
     risk: input.risk,
     events: [],
     createdAt: now,
@@ -122,7 +132,7 @@ export function quote(order: Pick<Order, "amountUsd" | "fees">, marketRate: numb
   const principalKobo = Math.round(order.amountUsd * marketRate * 100);
   const fxMarginKobo = Math.round(order.amountUsd * rate * 100) - principalKobo;
   const feeKobo = Math.max(Math.round((principalKobo * escrowBps) / 10_000), escrowMinKobo ?? 0);
-  const inspectionKobo = Math.round((inspection?.usd ?? 0) * marketRate * 100);
+  const inspectionKobo = Math.round(inspection.usd * marketRate * 100);
   return { marketRate, rate, principalKobo, fxMarginKobo, feeKobo, inspectionKobo, totalKobo: principalKobo + fxMarginKobo + feeKobo + inspectionKobo };
 }
 
@@ -174,10 +184,12 @@ export function submitProof(order: Order, milestoneId: string, proof: { note: st
   const url = text(proof.url, 500);
   if (!note) fail("Describe what was done.");
   if (url && !/^https:\/\//i.test(url)) fail("Links must start with https://");
+  if (next.kind === "shipment" && !url) fail("Add a link to the bill of lading.");
   const o = clone(order);
   const m = find(o, milestoneId);
   m.status = "submitted";
   m.proof = { note, url, at: now };
+  delete m.billOfLading;
   event(o, "supplier", `Proof submitted: ${m.label}`, now);
   return o;
 }
@@ -196,9 +208,33 @@ function closeIfDone(o: Order, now: string) {
   }
 }
 
+export const inspectionPassed = (order: Order) => order.inspection?.report?.result === "passed";
+
+export const billOfLadingAccepted = (order: Order) =>
+  order.milestones.some((m) => m.kind === "shipment" && m.billOfLading?.status === "accepted");
+
+export function balanceUnlocked(order: Order): boolean {
+  return inspectionPassed(order) && billOfLadingAccepted(order);
+}
+
+export function canRelease(order: Order, m: Milestone): boolean {
+  return m.kind === "deposit" || balanceUnlocked(order);
+}
+
+function releaseIfCleared(o: Order, now: string) {
+  if (o.status !== "funded" || !balanceUnlocked(o)) return;
+  const m = o.milestones.find((x) => x.kind === "shipment" && x.status === "submitted" && x.billOfLading?.status === "accepted");
+  if (!m) return;
+  releaseInto(m, now);
+  event(o, "system", `Released: ${m.label}. Inspection passed and bill of lading accepted`, now);
+  closeIfDone(o, now);
+}
+
 export function release(order: Order, milestoneId: string, now: string, auto = false): Order {
   if (order.status !== "funded") fail("Funds can only be released on an active order.");
-  if (find(order, milestoneId).status !== "submitted") fail("The supplier has not submitted proof for this milestone.");
+  const target = find(order, milestoneId);
+  if (target.status !== "submitted") fail("The supplier has not submitted proof for this milestone.");
+  if (!canRelease(order, target)) fail(LOCKED_BALANCE);
   const o = clone(order);
   const m = find(o, milestoneId);
   releaseInto(m, now);
@@ -211,7 +247,7 @@ export function release(order: Order, milestoneId: string, now: string, auto = f
 export function dueForAutoRelease(order: Order, now: string, days: number): Milestone | undefined {
   if (order.status !== "funded") return undefined;
   const limit = Date.parse(now) - days * 86_400_000;
-  return order.milestones.find((m) => m.status === "submitted" && m.proof && Date.parse(m.proof.at) <= limit);
+  return order.milestones.find((m) => m.kind !== "shipment" && m.status === "submitted" && m.proof && Date.parse(m.proof.at) <= limit && canRelease(order, m));
 }
 
 export function openDispute(order: Order, reason: string, now: string): Order {
@@ -235,9 +271,12 @@ export function resolveDispute(order: Order, outcome: "supplier" | "importer", n
   o.dispute!.resolvedAt = now;
   o.dispute!.outcome = outcome;
   if (outcome === "supplier") {
-    o.milestones.filter((m) => m.status !== "released").forEach((m) => releaseInto(m, now));
-    event(o, "admin", "Dispute resolved for the supplier. Remaining funds released", now);
     o.status = "funded";
+    const open = o.milestones.filter((m) => m.status !== "released");
+    const payable = open.filter((m) => canRelease(o, m) && (m.kind !== "shipment" || m.status === "submitted"));
+    payable.forEach((m) => releaseInto(m, now));
+    const held = open.length - payable.length;
+    event(o, "admin", held ? `Dispute resolved for the supplier. ${LOCKED_BALANCE}` : "Dispute resolved for the supplier. Remaining funds released", now);
     closeIfDone(o, now);
   } else {
     const goodsKobo = (o.payment?.principalKobo ?? 0) + (o.payment?.fxMarginKobo ?? 0);
@@ -293,15 +332,45 @@ export function markPayoutSent(order: Order, milestoneId: string, ref: string, n
   return o;
 }
 
-export function recordInspection(order: Order, report: { note: string; url: string }, now: string): Order {
-  if (!order.inspection) fail("This order has no inspection.");
+export function recordInspection(order: Order, report: { result: string; note: string; url: string }, now: string): Order {
   if (!order.payment?.paidAt) fail("The inspection fee has not been paid yet.");
+  if (order.status !== "funded" && order.status !== "disputed") fail("This order is closed.");
+  if (inspectionPassed(order)) fail("This order already has a passed inspection.");
+  if (report.result !== "passed" && report.result !== "failed") fail("Choose whether the goods passed or failed.");
   const note = text(report.note, 1000);
   const url = text(report.url, 500);
   if (!note) fail("Write what the agent found.");
   if (url && !/^https:\/\//i.test(url)) fail("Links must start with https://");
   const o = clone(order);
-  o.inspection!.report = { note, url, at: now };
-  event(o, "admin", `Inspection report added (${o.inspection!.city})`, now);
+  const passed = report.result === "passed";
+  o.inspection.report = { result: passed ? "passed" : "failed", note, url, at: now };
+  event(o, "admin", `Inspection ${passed ? "passed" : "failed"} (${o.inspection.city})`, now);
+  if (passed) releaseIfCleared(o, now);
+  else if (o.status === "funded") {
+    o.status = "disputed";
+    o.dispute = { reason: `Inspection failed: ${note}`, openedAt: now };
+    event(o, "system", "Dispute opened. Remaining funds are frozen", now);
+  }
+  return o;
+}
+
+export function reviewBillOfLading(order: Order, milestoneId: string, verdict: "accepted" | "rejected", note: string, now: string): Order {
+  if (order.status !== "funded" && order.status !== "disputed") fail("This order is closed.");
+  const m0 = find(order, milestoneId);
+  if (m0.kind !== "shipment") fail("This stage has no bill of lading.");
+  if (m0.status !== "submitted") fail("The supplier has not submitted a bill of lading for this stage.");
+  if (m0.billOfLading?.status === "accepted") fail("This bill of lading is already accepted.");
+  const why = text(note, 500);
+  if (verdict === "rejected" && !why) fail("Say what is wrong with the bill of lading.");
+  const o = clone(order);
+  const m = find(o, milestoneId);
+  m.billOfLading = { status: verdict, note: why, at: now };
+  if (verdict === "rejected") {
+    m.status = "pending";
+    event(o, "admin", `Bill of lading rejected: ${why}`, now);
+  } else {
+    event(o, "admin", "Bill of lading accepted", now);
+    releaseIfCleared(o, now);
+  }
   return o;
 }

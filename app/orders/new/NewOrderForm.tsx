@@ -30,10 +30,10 @@ export default function NewOrderForm({ inspectionFees }: { inspectionFees: Recor
     </label>
   );
 
-  const select = (key: Key, label: string, options: [string, string][]) => (
+  const select = (key: Key, label: string, options: [string, string][], required = false) => (
     <label className="field">
       <span>{label}</span>
-      <select className="input" value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })}>
+      <select className="input" required={required} value={f[key]} onChange={(e) => setF({ ...f, [key]: e.target.value })}>
         {options.map(([v, l]) => (
           <option key={v} value={v}>{l}</option>
         ))}
@@ -52,7 +52,7 @@ export default function NewOrderForm({ inspectionFees }: { inspectionFees: Recor
         goods: { description: f.description, quantity: f.quantity, incoterm: f.incoterm, port: f.port, invoiceRef: f.invoiceRef },
         amountUsd: Number(f.amountUsd),
         terms: f.terms,
-        inspectionCity: f.inspectionCity || undefined,
+        inspectionCity: f.inspectionCity,
         risk: risk ?? undefined,
       });
       router.push(`/orders/${id}`);
@@ -110,18 +110,18 @@ export default function NewOrderForm({ inspectionFees }: { inspectionFees: Recor
         <p className="hint">You pay the naira equivalent into escrow. The rate is fixed when you pay.</p>
       </section>
 
-      {Object.keys(inspectionFees).length > 0 && (
-        <section className="card stack">
-          <div className="stack" style={{ gap: 4 }}>
-            <h2>Inspection</h2>
-            <p className="muted">Optional. An agent visits the factory or warehouse and checks the goods before you release money. The flat fee is paid with your order.</p>
-          </div>
-          {select("inspectionCity", "Where to inspect", [
-            ["", "No inspection"],
-            ...Object.entries(inspectionFees).map(([city, fee]): [string, string] => [city, `${city} · $${fee}`]),
-          ])}
-        </section>
-      )}
+      <section className="card stack">
+        <div className="stack" style={{ gap: 4 }}>
+          <h2>Inspection</h2>
+          <p className="muted">An agent checks the goods at the factory or warehouse before they ship. The supplier gets the balance only after a passed inspection and the bill of lading. The flat fee is paid with your order.</p>
+        </div>
+        {select(
+          "inspectionCity",
+          "Where to inspect",
+          [["", "Choose a location"], ...Object.entries(inspectionFees).map(([city, fee]): [string, string] => [city, `${city} · $${fee}`])],
+          true,
+        )}
+      </section>
 
       <section className="card stack">
         <div className="stack" style={{ gap: 4 }}>

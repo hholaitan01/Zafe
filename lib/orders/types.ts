@@ -1,6 +1,7 @@
 export type OrderStatus = "awaiting_payment" | "funded" | "disputed" | "completed" | "refunded" | "cancelled";
 export type MilestoneStatus = "pending" | "submitted" | "released" | "refunded";
 export type SupplierCheck = "pending" | "verified" | "rejected";
+export type MilestoneKind = "deposit" | "shipment" | "arrival";
 
 export interface Bank {
   beneficiary: string;
@@ -28,11 +29,13 @@ export interface Goods {
 
 export interface Milestone {
   id: string;
+  kind: MilestoneKind;
   label: string;
   labelZh: string;
   percent: number;
   status: MilestoneStatus;
   proof?: { note: string; url: string; at: string };
+  billOfLading?: { status: "accepted" | "rejected"; note: string; at: string };
   releasedAt?: string;
   autoReleased?: boolean;
   payout?: { status: "queued" | "sent"; ref?: string; sentAt?: string };
@@ -42,7 +45,7 @@ export interface Fees {
   escrowBps: number;
   escrowMinKobo: number;
   fxMarginBps: number;
-  inspection?: { city: string; usd: number };
+  inspection: { city: string; usd: number };
 }
 
 export interface Quote {
@@ -62,7 +65,7 @@ export interface Payment extends Quote {
 
 export interface Inspection {
   city: string;
-  report?: { note: string; url: string; at: string };
+  report?: { result: "passed" | "failed"; note: string; url: string; at: string };
 }
 
 export interface RiskFlag {
@@ -95,7 +98,7 @@ export interface Order {
   goods: Goods;
   amountUsd: number;
   fees: Fees;
-  inspection?: Inspection;
+  inspection: Inspection;
   milestones: Milestone[];
   payment?: Payment;
   dispute?: { reason: string; openedAt: string; resolvedAt?: string; outcome?: "supplier" | "importer" };

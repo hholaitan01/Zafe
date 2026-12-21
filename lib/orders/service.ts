@@ -108,8 +108,12 @@ export async function adminCheckSupplier(id: string, verdict: "verified" | "reje
   return update(await load(id), (o) => rules.setSupplierCheck(o, verdict, now()));
 }
 
-export async function adminInspection(id: string, report: { note: string; url: string }) {
+export async function adminInspection(id: string, report: { result: string; note: string; url: string }) {
   return update(await load(id), (o) => rules.recordInspection(o, report, now()));
+}
+
+export async function adminBillOfLading(id: string, milestoneId: string, verdict: "accepted" | "rejected", note: string) {
+  return update(await load(id), (o) => rules.reviewBillOfLading(o, milestoneId, verdict, note, now()));
 }
 
 export async function adminPayoutSent(id: string, milestoneId: string, ref: string) {

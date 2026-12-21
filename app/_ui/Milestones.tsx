@@ -20,6 +20,11 @@ export default function Milestones({ order, action }: { order: Order; action?: (
               <MilestoneBadge status={m.status} />
               {m.payout && <span className="small muted">{m.payout.status === "sent" ? `Paid to supplier ${date(m.payout.sentAt!)}` : "Payout to supplier queued"}</span>}
             </div>
+            {m.billOfLading && (
+              <span className={`small ${m.billOfLading.status === "rejected" ? "error" : "muted"}`}>
+                {m.billOfLading.status === "accepted" ? `Bill of lading accepted ${date(m.billOfLading.at)}` : `Bill of lading rejected: ${m.billOfLading.note}`}
+              </span>
+            )}
             {m.proof && (
               <div className="note stack" style={{ gap: 4 }}>
                 <span>{m.proof.note}</span>
