@@ -8,7 +8,7 @@
     "build": "next build --turbopack",
     "start": "next start",
     "typecheck": "tsc --noEmit",
-    "check": "tsx lib/orders/rules.check.ts"
+    "check": "tsx lib/orders/rules.check.ts && tsx lib/orders/alerts.check.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.115.0",
