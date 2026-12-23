@@ -22,24 +22,23 @@ Tokens live in `app/globals.css` and `docs/design-system.md`.
   reference, refunds are recorded and retried from `/admin`.
 - Keep comments to the few places where the reason is not obvious from the code.
 
-## Design system — FOLLOW IT (docs/design-system.md)
+## Design system (docs/design-system.md)
 
-Reference the tokens in `docs/design-system.md` for **every** spacing, color,
-radius, weight, and animation value. Design system first; no one-off values.
+Take every spacing, color, radius, weight, and animation value from the tokens in
+`docs/design-system.md`. No one-off values.
 
 ### Avoid vibe-coded / AI patterns (apply consistently)
 
 **Color & visual** — no generic/rainbow gradients (the brand is navy and emerald,
-no purple). No sparkles or emojis in headings. No
-generic glowing hover effects.
+no purple). No sparkles or emojis in headings. No generic glowing hover effects.
 
 **Typography** — one weight hierarchy (600 headings and buttons / 500 labels
 and emphasis / 400 body); no oversized heading + ultra-thin body. Sentence case,
 no uppercase tracked labels, tight tracking only on h1 and the hero. Uniform line-height and
 spacing. Stick to the type scale.
 
-**Layout & components** — identical component placement across pages (back arrow
-top-left, title beside it, full-width primary action). 2–3 border-radius values
+**Layout & components** — identical component placement across pages (shared top bar,
+page title below it, full-width primary action on forms). 2–3 border-radius values
 max (see tokens). Subtle hover/press only (≤2–4px lift / `scale(0.98)`). Icons
 sized proportionally to adjacent text. No non-functional social icons.
 
@@ -54,14 +53,9 @@ doesn't work), skeleton/placeholder for data-heavy sections.
 ("launch faster", "build your dreams"). No fake testimonials. No generic AI
 faces or placeholder names ("Sarah Chen").
 
-**Breathing room — avoid congestion at all cost** — this is a hard rule, not a
-preference. A screen should carry one message and let it breathe. Do not stack an
-eyebrow, a headline, a long paragraph, a stat card, and a form all in one viewport.
-Cut before you add: fewer elements, shorter copy, more whitespace. Every element
-must earn its place; if it does not serve the screen's one job, remove it. Keep it
-simple and brief, and make sure what remains clearly carries the message it exists
-to pass on. When a screen feels full, the fix is subtraction, never smaller type or
-tighter spacing.
+**Breathing room** — a screen carries one message and lets it breathe. Do not stack
+an eyebrow, a headline, a long paragraph, a stat card, and a form in one viewport.
+When a screen feels full, cut elements or copy; never shrink type or tighten spacing.
 
 **Core principle** — inconsistency signals vibe-coding more than any single
 element. When adding UI, match an existing pattern rather than inventing one.
