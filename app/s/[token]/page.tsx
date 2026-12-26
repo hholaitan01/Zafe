@@ -22,6 +22,7 @@ function stage(m: Milestone, order: Order) {
   if (m.kind === "shipment" && m.status === "submitted") return "Zafe is checking the bill of lading and inspection · Zafe 正在核对提单和验货结果";
   if (m.status !== "released") return STAGE[m.status];
   if (m.payout?.status === "sent") return `Paid. Transfer reference ${m.payout.ref} · 已汇款，参考号 ${m.payout.ref}`;
+  if (order.status === "disputed") return "Approved. The transfer is on hold until the dispute is settled · 已批准，争议处理完毕前暂不汇款";
   if (order.supplierCheck === "rejected") return "Approved. The transfer is on hold until the bank account is confirmed · 已批准，收款账户确认前暂不汇款";
   if (order.supplierCheck === "pending") return "Approved. Zafe confirms the bank account before it sends the transfer · 已批准，Zafe 确认收款账户后汇款";
   return STAGE.released;

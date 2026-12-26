@@ -141,6 +141,25 @@ assert.equal(r.settleRefund(refunded, { ok: false }).refund?.status, "failed");
 const uninspected = r.resolveDispute(r.openDispute(deposited, "Supplier stopped replying to messages", now), "importer", now);
 assert.equal(uninspected.refund?.kobo, Math.round(((q.principalKobo + q.fxMarginKobo) * 70) / 100) + q.inspectionKobo);
 
+// A released payout that has not been sent is held while a dispute is open, then goes out whichever side wins.
+let h = r.createOrder(input, "a@b.co", { id: "o6", token: "t6" }, pricing, now);
+h = r.setSupplierCheck(r.acceptOrder(r.fund(r.startPayment(h, "ref6", r.quote(h, 1500)), "ref6", now), now), "verified", now);
+h = r.release(r.submitProof(h, "m1", { note: "Production started", url: "" }, now), "m1", now);
+assert.equal(r.payoutsHeld(h), false);
+for (const disputed of [
+  r.openDispute(h, "The factory photos show a different product", now),
+  r.recordInspection(h, { result: "failed", note: "Wrong wattage", url: "" }, now),
+]) {
+  assert.equal(r.payoutsHeld(disputed), true);
+  assert.throws(() => r.markPayoutSent(disputed, "m1", "SWIFT456", now), /in dispute/);
+  for (const side of ["supplier", "importer"] as const) {
+    const settled = r.resolveDispute(disputed, side, now);
+    assert.equal(r.payoutsHeld(settled), false);
+    assert.equal(r.markPayoutSent(settled, "m1", "SWIFT456", now).milestones[0].payout?.status, "sent");
+  }
+}
+assert.equal(r.payoutsHeld(r.openDispute(deposited, "Supplier stopped replying to messages", now)), false, "nothing to hold once it is sent");
+
 // A refund is claimed before it is sent, so it cannot go out twice.
 const sending = r.startRefund(refunded, now);
 assert.throws(() => r.startRefund(sending, now), r.OrderError);

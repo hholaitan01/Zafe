@@ -360,8 +360,15 @@ export function setSupplierCheck(order: Order, verdict: "verified" | "rejected",
   return o;
 }
 
+// Released to the supplier but not transferred yet.
+export const unsentPayouts = (order: Order) => order.milestones.filter((m) => m.payout?.status === "queued");
+
+// An open dispute holds every payout that has not been sent. Settling it, for either side, lets them go.
+export const payoutsHeld = (order: Order) => order.status === "disputed" && unsentPayouts(order).length > 0;
+
 export function markPayoutSent(order: Order, milestoneId: string, ref: string, now: string): Order {
   if (order.supplierCheck !== "verified") fail("Verify the supplier before sending money.");
+  if (order.status === "disputed") fail("This order is in dispute. Settle it before sending this payout.");
   const m0 = find(order, milestoneId);
   if (m0.payout?.status !== "queued") fail("This payout is not queued.");
   const reference = text(ref, 120);

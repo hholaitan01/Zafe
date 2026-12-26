@@ -127,6 +127,20 @@ assert.deepEqual(subjects(IMPORTER), ["Order cancelled"]);
 assert.equal(to(SUPPLIER).length, 1);
 assert.deepEqual(subjects(ADMIN), ["[Zafe admin] Funded order cancelled"]);
 
+// A released payout caught by a dispute: the admin is told not to send it, and the supplier hears when the hold ends.
+o = r.release(r.submitProof(r.acceptOrder(f, t(2)), "m1", { note: "Production started", url: "" }, t(2)), "m1", t(2));
+const beforeHold = o;
+step((x) => r.openDispute(x, "The photos show a different product", t(3)));
+assert.ok(to(ADMIN)[0].text.includes("Do not send $3,000.00 for Deposit: production starts until the dispute is settled."));
+step((x) => r.resolveDispute(x, "importer", t(4)));
+assert.ok(to(SUPPLIER)[0].text.includes("Payments released before the dispute are no longer on hold."));
+o = beforeHold;
+step((x) => r.recordInspection(x, { result: "failed", note: "Wrong wattage", url: "" }, t(3)));
+assert.ok(to(ADMIN)[0].text.includes("Do not send $3,000.00"));
+step((x) => r.setSupplierCheck(x, "rejected", t(4)));
+step((x) => r.resolveDispute(x, "supplier", t(5)));
+assert.ok(!to(SUPPLIER)[0].text.includes("no longer on hold"), "a rejected account is still not paid");
+
 // No admin list means no admin emails.
 assert.equal(alertsFor(f, r.openDispute(f, "Supplier stopped replying to messages", t(3)), { ...ctx, adminEmails: [] }).filter((a) => a.to.includes(ADMIN)).length, 0);
 

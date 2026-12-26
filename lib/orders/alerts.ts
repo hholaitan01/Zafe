@@ -1,5 +1,5 @@
 import { usd } from "../format";
-import { LOCKED_BALANCE, milestoneUsd } from "./rules";
+import { LOCKED_BALANCE, milestoneUsd, payoutsHeld, unsentPayouts } from "./rules";
 import type { Milestone, Order } from "./types";
 
 export interface Alert {
@@ -132,8 +132,10 @@ export function alertsFor(before: Order, after: Order, ctx: AlertContext): Alert
   // Dispute opened. The supplier already heard about a failed inspection above.
   const byInspection = newReport && report?.result === "failed";
   const newDispute = after.dispute && after.dispute.openedAt !== before.dispute?.openedAt;
+  // The admin may still have the earlier "Payout to send" email, so say which payouts to stop.
+  const doNotSend = payoutsHeld(after) ? unsentPayouts(after).map((m) => `Do not send ${usd(milestoneUsd(after, m.id))} for ${m.label} until the dispute is settled.`) : [];
   if (newDispute && after.dispute && !byInspection) {
-    admins("Dispute opened", `Reason: ${after.dispute.reason}`);
+    admins("Dispute opened", `Reason: ${after.dispute.reason}`, ...doNotSend);
     supplier(
       "The buyer opened a dispute",
       "买家已发起争议",
@@ -141,18 +143,23 @@ export function alertsFor(before: Order, after: Order, ctx: AlertContext): Alert
       [`原因：${after.dispute.reason}`, "Zafe 处理期间，付款暂停。"],
     );
   } else if (newDispute && after.dispute) {
-    admins("Dispute opened by a failed inspection", `Reason: ${after.dispute.reason}`);
+    admins("Dispute opened by a failed inspection", `Reason: ${after.dispute.reason}`, ...doNotSend);
   }
 
   // Dispute settled.
   if (after.dispute?.resolvedAt && after.dispute.resolvedAt !== before.dispute?.resolvedAt) {
     const forSupplier = after.dispute.outcome === "supplier";
+    // The supplier was told payments are on hold, so say when that ends.
+    const resumed = payoutsHeld(before) && after.supplierCheck !== "rejected";
     importer("Dispute settled", forSupplier ? "Zafe settled the dispute for the supplier." : "Zafe settled the dispute in your favour. The remaining funds are being refunded.");
     supplier(
       "Dispute settled",
       "争议已处理",
-      [forSupplier ? "Zafe settled the dispute in your favour." : "Zafe settled the dispute for the buyer. The remaining funds go back to the buyer."],
-      [forSupplier ? "Zafe 已判定争议对您有利。" : "Zafe 已判定争议对买家有利，剩余款项将退还买家。"],
+      [
+        forSupplier ? "Zafe settled the dispute in your favour." : "Zafe settled the dispute for the buyer. The remaining funds go back to the buyer.",
+        ...(resumed ? ["Payments released before the dispute are no longer on hold."] : []),
+      ],
+      [forSupplier ? "Zafe 已判定争议对您有利。" : "Zafe 已判定争议对买家有利，剩余款项将退还买家。", ...(resumed ? ["争议前已放行的款项不再暂停支付。"] : [])],
     );
   }
 
