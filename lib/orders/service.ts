@@ -4,7 +4,7 @@ import { sendAlerts } from "@/lib/email";
 import { findRefund, initializePayment, PaystackRefused, refundPayment, verifyPayment } from "@/lib/paystack";
 import { alertsFor } from "./alerts";
 import * as rules from "./rules";
-import { getByPaymentRef, getByToken, getOrder, insertOrder, listByStatus, saveOrder } from "./store";
+import { countUnpaidSince, getByPaymentRef, getByToken, getOrder, insertOrder, listByStatus, saveOrder } from "./store";
 import type { Order } from "./types";
 
 const now = () => new Date().toISOString();
@@ -51,8 +51,15 @@ async function payRefund(order: Order): Promise<Order> {
   return update(claimed, (o) => rules.settleRefund(o, { ok: true, ref }));
 }
 
+// Enough for a busy importer, too few to fill the database from one account.
+const MAX_UNPAID_PER_DAY = 20;
+
 export async function createOrder(email: string, raw: unknown): Promise<Order> {
   const input = rules.cleanInput(raw);
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60_000).toISOString();
+  if ((await countUnpaidSince(email.toLowerCase(), dayAgo)) >= MAX_UNPAID_PER_DAY) {
+    throw new rules.OrderError(`You have ${MAX_UNPAID_PER_DAY} unpaid orders from the last 24 hours. Pay or cancel some before you create another.`);
+  }
   const pricing = { escrowBps: env.feeBps, escrowMinNgn: env.feeMinNgn, fxMarginBps: env.fxMarginBps, inspectionFeesUsd: env.inspectionFeesUsd };
   const order = rules.createOrder(input, email, { id: randomUUID(), token: randomBytes(24).toString("hex") }, pricing, now());
   return insertOrder(order);
