@@ -14,17 +14,17 @@ Supports the Money Laundering (Prevention & Prohibition) Act 2022, the Terrorism
 - Higher-risk customers/relationships get enhanced due diligence and closer monitoring.
 
 ## 3. Customer due diligence (CDD)
-- **Sellers:** verify identity (BVN / vNIN) matched to name + a liveness selfie before any payout — enforced in `lib/sellers/kyc.ts`.
-- **Buyers:** tiered KYC by transaction value — step up verification above a defined threshold (target: align to the fee threshold and the ₦1m review line).
-- **Screening:** sanctions / PEP / watchlist screening at onboarding and on an ongoing basis — `lib/compliance/screening.ts`. A real screening feed must be integrated before production; the seam fails closed on a match.
+- **Suppliers:** confirm that the bank account belongs to the company before any payout. Today an admin does this by hand and the code blocks payouts until it is done. **To build:** company registration and beneficial owner checks.
+- **Importers:** tiered KYC by transaction value, with more checks above a set threshold (target: the ₦1m review line). **To build.** Today an importer signs in with an email link only.
+- **Screening:** sanctions / PEP / watchlist screening at onboarding and on an ongoing basis. **To build:** connect a screening provider before real customer money moves, and stop the order on a match.
 - Keep CDD data current; refresh for higher-risk customers.
 
 ## 4. Ongoing monitoring
-- Deterministic monitoring rules flag deals for review — `lib/compliance/monitoring.ts`, surfaced at `/admin/aml`:
+- **To build:** rules that flag orders for review by an admin:
   - single transaction ≥ **₦5m** (individual) / **₦10m** (corporate) → potential currency-transaction report;
   - large transaction ≥ **₦1m** → review parties and source of funds;
-  - AI Trust Score "risky"; dispute settled against the seller.
-- Watch for structuring (amounts split to stay under thresholds) — a future rule across a party's deals.
+  - a high-risk result from the supplier message check, or a dispute settled against the supplier.
+- Watch for structuring (amounts split to stay under thresholds) across an importer's orders. **To build.**
 
 ## 5. Reporting
 - **Suspicious Transaction Reports (STR):** file with the NFIU promptly on reasonable suspicion — no minimum amount.
@@ -33,7 +33,7 @@ Supports the Money Laundering (Prevention & Prohibition) Act 2022, the Terrorism
 - Keep a log of what was reviewed, the decision, and any filing.
 
 ## 6. Record-keeping
-- Retain CDD and transaction records a minimum of **5 years** (align to the longer 6-year tax period). Closure deactivates and retains, then purges — `app/api/account`.
+- Retain CDD and transaction records a minimum of **5 years** (align to the longer 6-year tax period). **To build:** account closure that keeps the records for that period, then deletes them.
 
 ## 7. Training & audit
 - Train staff on AML/CFT obligations and red flags.

@@ -12,27 +12,28 @@ and financial record-keeping law (AML 5 years, tax 6 years).
 ## What we collect and why
 | Data | Purpose | Lawful basis (to confirm with counsel) |
 |------|---------|----------------------------------------|
-| Email, name, photo | Account, communication | Contract / consent |
-| BVN / vNIN, selfie | Seller KYC before payout | Legal obligation (AML) |
-| Payout bank details | Paying sellers | Contract |
-| Deal + chat content | Escrow, AI risk check, disputes | Contract / legitimate interest |
+| Importer email | Sign-in, communication | Contract / consent |
+| Supplier company, contact name, email, phone | Running the order | Contract / legitimate interest |
+| Supplier bank details | Paying suppliers | Contract |
+| Order details, proof links, pasted supplier messages | Escrow, scam check, disputes | Contract / legitimate interest |
+| Waitlist name, email and source | Launch updates | Consent |
 | Device / usage | Security, service operation | Legitimate interest |
 
 ## Data-subject rights (NDPA)
-Access, rectification, erasure, restriction/objection, and portability — much of
-it self-service in the profile. Erasure is subject to records we must keep by
+Access, rectification, erasure, restriction/objection, and portability. Until
+self-service is built, each request has to be answered by hand. Erasure is subject to records we must keep by
 law (see retention).
 
 ## Retention schedule
 - **KYC + transaction records:** minimum **5 years** after the relationship/transaction (AML).
 - **Financial/tax records:** **6 years** (tax) — use the longer period where both apply.
-- **On account closure:** the account is **deactivated** (sign-in blocked) and data is **retained inactive** until the retention date, then **purged**. Implemented in `app/api/account` + `lib/profiles` (`deactivated_at`, `retain_until`); the purge job runs after the window.
+- **On account closure:** the account is **deactivated** (sign-in blocked) and data is **retained inactive** until the retention date, then **purged**. **To build:** none of this is in the code yet.
 - **Settled deal records** remain with the counterparty as shared history.
 
 ## Security & processors
-- Row-level security, per-user scoping, service-role key server-only, encryption in transit.
-- Processors (payments/KYC/email/hosting/AI) engaged under appropriate terms; the minimum data shared for each purpose.
+- Row-level security with no public policies, orders limited to their own importer, service-role key kept on the server, encryption in transit.
+- Processors (payments, email, hosting, AI) engaged under appropriate terms; the minimum data shared for each purpose.
 
 ## Consent & disclosure
-- Terms + Privacy acceptance captured at sign-in; **to add:** persist the accepted version + timestamp per user.
-- Fees (escrow fee + 7.5% VAT + ₦50 duty) disclosed before funding — `lib/fees`.
+- Terms and Privacy are linked from the home page. **To build:** acceptance at sign-in, with the version and time stored for each user.
+- Fees (escrow fee, exchange rate margin and inspection fee) are shown before payment and fixed on the order.
