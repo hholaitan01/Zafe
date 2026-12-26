@@ -41,24 +41,24 @@ async function allEntries(): Promise<Entry[]> {
   return out;
 }
 
-export async function joinWaitlist(input: { email: string; name?: string; source?: string; ref?: string }): Promise<string | null> {
+export async function joinWaitlist(input: { email: string; name?: string; source?: string; ref?: string }): Promise<{ code: string; isNew: boolean } | null> {
   const { email, name, source, ref } = input;
 
   if (!dbLive()) {
     const existing = mem().get(email);
-    if (existing) return existing.code;
+    if (existing) return { code: existing.code, isNew: false };
     const code = newCode();
     const referredBy = ref && [...mem().values()].some((e) => e.code === ref) ? ref : undefined;
     mem().set(email, { email, name, source, code, referredBy, createdAt: new Date().toISOString() });
-    return code;
+    return { code, isNew: true };
   }
 
   const found = await db().from("waitlist").select("code").eq("email", email).maybeSingle();
   if (found.data) {
-    if (found.data.code) return String(found.data.code);
+    if (found.data.code) return { code: String(found.data.code), isNew: false };
     await db().from("waitlist").update({ code: newCode() }).eq("email", email).is("code", null);
     const after = await db().from("waitlist").select("code").eq("email", email).maybeSingle();
-    return after.data?.code ? String(after.data.code) : null;
+    return after.data?.code ? { code: String(after.data.code), isNew: false } : null;
   }
 
   let referredBy: string | null = null;
@@ -70,9 +70,9 @@ export async function joinWaitlist(input: { email: string; name?: string; source
   for (let attempt = 0; attempt < 3; attempt++) {
     const code = newCode();
     const { error } = await db().from("waitlist").insert({ email, name: name ?? null, source: source ?? null, code, referred_by: referredBy });
-    if (!error) return code;
+    if (!error) return { code, isNew: true };
     const dup = await db().from("waitlist").select("code").eq("email", email).maybeSingle();
-    if (dup.data?.code) return String(dup.data.code);
+    if (dup.data?.code) return { code: String(dup.data.code), isNew: false };
   }
   return null;
 }

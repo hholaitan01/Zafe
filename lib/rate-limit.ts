@@ -1,8 +1,10 @@
 const hits = new Map<string, { n: number; t: number }>();
 
-export function rateLimited(req: Request, bucket: string, max: number, windowMs = 60_000): boolean {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
-  const key = `${bucket}:${ip}`;
+const ipOf = (req: Request) => req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
+
+// Counts by address, or by account when the caller is signed in. Each server instance keeps its own count.
+export function rateLimited(who: Request | string, bucket: string, max: number, windowMs = 60_000): boolean {
+  const key = `${bucket}:${typeof who === "string" ? who : ipOf(who)}`;
   const now = Date.now();
   const rec = hits.get(key);
   if (!rec || now - rec.t > windowMs) {
