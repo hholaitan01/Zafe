@@ -1,7 +1,7 @@
-# Zafe — compliance docs
+# Zafe: compliance docs
 
 Working templates for the compliance programme, kept in the repo so the controls
-and the code evolve together. **These are drafts, not legal advice** — a
+and the code evolve together. **These are drafts, not legal advice.** A
 qualified Nigerian fintech / data-protection lawyer must review them before they
 are relied on or before real customer money moves.
 
@@ -17,12 +17,22 @@ policy + code rather than registrations:
 
 ## What the code already enforces
 
-- **KYC** — seller BVN / vNIN + liveness selfie before payout (`lib/sellers/kyc.ts`).
-- **Sanctions / PEP screening** — fail-closed seam at onboarding (`lib/compliance/screening.ts`); a live provider must be wired before production.
-- **Transaction monitoring** — deterministic flags surfaced in the admin AML queue (`lib/compliance/monitoring.ts`, `/admin/aml`).
-- **Fee transparency** — one fee model, shown in full before funding (`lib/fees`).
-- **Retention** — account closure deactivates and retains for 5 years, then purges (`app/api/account`, `lib/profiles`).
-- **Access control** — row-level security, per-user scoping, HMAC-verified funding, guarded money-moves.
+- **Payments:** a payment counts only after Paystack confirms the reference, the amount and the currency (`lib/orders/service.ts`). Webhooks must carry a valid HMAC signature (`app/api/webhooks/paystack`).
+- **Supplier bank account:** locked when the order is created. No payout can be recorded until an admin marks the account as confirmed (`lib/orders/rules.ts`).
+- **Balance payment:** needs a passed inspection and an accepted bill of lading. It never releases on its own.
+- **Fees:** the escrow fee, the exchange rate and the inspection fee are shown before payment and fixed on the order.
+- **Access:** row-level security is on with no public policies, so the database answers only to the server. Importers see only their own orders, and `/admin` is limited to `ADMIN_EMAILS`.
+- **History:** every order keeps a dated list of events, and a version check stops two changes from overwriting each other.
+
+## What the code does not do yet
+
+These are in the drafts as plans. None of them is built.
+
+- Identity checks (BVN, vNIN, selfie) on importers or suppliers.
+- Sanctions, PEP or watchlist screening.
+- Transaction monitoring, an AML review queue or report filing.
+- Account closure, scheduled deletion and export of a person's data.
+- A stored record of which version of the terms each person accepted.
 
 ## What is still off-code (registrations / structure)
 
