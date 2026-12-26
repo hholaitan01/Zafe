@@ -1,10 +1,10 @@
 import { cookies } from "next/headers";
 import { DEMO_COOKIE } from "@/lib/auth";
-import { authLive } from "@/lib/env";
+import { authLive, demoAllowed } from "@/lib/env";
 import { body, handle, HttpError } from "@/lib/http";
 
 export const POST = handle(async (req) => {
-  if (authLive()) throw new HttpError(404, "Not found.");
+  if (authLive() || !demoAllowed()) throw new HttpError(404, "Not found.");
   const { email } = await body<{ email?: string }>(req);
   const clean = typeof email === "string" ? email.trim().toLowerCase() : "";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean)) throw new HttpError(400, "Enter a valid email address.");

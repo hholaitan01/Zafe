@@ -59,7 +59,7 @@ export function cleanInput(raw: unknown): NewOrderInput {
     bank: {
       beneficiary: text(b.beneficiary),
       bankName: text(b.bankName),
-      swift: text(b.swift, 11).toUpperCase().replace(/\s/g, ""),
+      swift: text(b.swift, 40).toUpperCase().replace(/\s/g, ""),
       account: text(b.account, 40).replace(/\s/g, ""),
       currency: b.currency === "CNY" ? "CNY" : "USD",
     },
@@ -72,12 +72,13 @@ export function cleanInput(raw: unknown): NewOrderInput {
     invoiceRef: text(g.invoiceRef, 80),
   };
   const amountUsd = Math.round(Number(r.amountUsd) * 100) / 100;
-  const terms = (r.terms in TERMS ? r.terms : "30-70") as TermsKey;
+  const terms = r.terms as TermsKey;
 
   if (!supplier.company || !supplier.contact) fail("Add the supplier's company and contact name.");
   if (!EMAIL.test(supplier.email)) fail("Add a valid supplier email.");
   if (!supplier.bank.beneficiary || !supplier.bank.bankName || !supplier.bank.account) fail("Add the supplier's full bank details.");
   if (!SWIFT.test(supplier.bank.swift)) fail("The SWIFT code should be 8 or 11 letters and digits.");
+  if (!Object.hasOwn(TERMS, String(terms))) fail("Choose the payment stages from the list.");
   if (!goods.description || !goods.quantity) fail("Describe the goods and the quantity.");
   if (!Number.isFinite(amountUsd) || amountUsd < 100 || amountUsd > 1_000_000) fail("The order value must be between $100 and $1,000,000.");
   const inspectionCity = text(r.inspectionCity, 60);
@@ -152,16 +153,41 @@ const find = (o: Order, id: string): Milestone => o.milestones.find((m) => m.id 
 
 export function startPayment(order: Order, ref: string, priced: Quote): Order {
   if (order.status !== "awaiting_payment") fail("This order is not waiting for payment.");
-  return { ...clone(order), payment: { ref, ...priced } };
+  const o = clone(order);
+  if (o.payment) o.earlierPayments = [...(o.earlierPayments ?? []), o.payment];
+  o.payment = { ref, ...priced };
+  return o;
 }
+
+// The checkout page this reference belongs to, current or earlier.
+export const paymentFor = (order: Order, ref: string) => [order.payment, ...(order.earlierPayments ?? [])].find((p) => p?.ref === ref);
 
 export function fund(order: Order, ref: string, now: string): Order {
   if (order.status !== "awaiting_payment") fail("This order is not waiting for payment.");
-  if (order.payment?.ref !== ref) fail("Payment reference does not match this order.");
+  if (!paymentFor(order, ref)) fail("Payment reference does not match this order.");
   const o = clone(order);
+  const paid = paymentFor(o, ref)!;
+  o.earlierPayments = [o.payment!, ...(o.earlierPayments ?? [])].filter((p) => p !== paid);
+  o.payment = { ...paid, paidAt: now };
   o.status = "funded";
-  o.payment!.paidAt = now;
   event(o, "system", "Payment received and held in escrow", now);
+  return o;
+}
+
+export function recordStrayPayment(order: Order, paid: { ref: string; kobo: number; currency: string }, now: string): Order {
+  if (order.strayPayments?.some((p) => p.ref === paid.ref)) return order;
+  if (order.payment?.ref === paid.ref && order.payment.paidAt) return order;
+  const o = clone(order);
+  o.strayPayments = [...(o.strayPayments ?? []), { ...paid, at: now }];
+  event(o, "system", "A payment arrived that this order could not use. Zafe will return it", now);
+  return o;
+}
+
+export function markStrayReturned(order: Order, ref: string, now: string): Order {
+  const o = clone(order);
+  const stray = o.strayPayments?.find((p) => p.ref === ref && !p.returnedAt) ?? fail("There is no payment to return.");
+  stray.returnedAt = now;
+  event(o, "admin", "The extra payment was returned", now);
   return o;
 }
 
@@ -280,7 +306,9 @@ export function resolveDispute(order: Order, outcome: "supplier" | "importer", n
     closeIfDone(o, now);
   } else {
     const goodsKobo = (o.payment?.principalKobo ?? 0) + (o.payment?.fxMarginKobo ?? 0);
-    const kobo = Math.round((goodsKobo * remainingPercent(o)) / 100);
+    // The inspection fee goes back too, unless an inspection has taken place.
+    const inspectionKobo = o.inspection?.report ? 0 : (o.payment?.inspectionKobo ?? 0);
+    const kobo = Math.round((goodsKobo * remainingPercent(o)) / 100) + inspectionKobo;
     if (kobo > 0) o.refund = { kobo, at: now, status: "pending" };
     o.milestones.filter((m) => m.status !== "released").forEach((m) => (m.status = "refunded"));
     o.status = "refunded";
@@ -304,6 +332,19 @@ export function cancelOrder(order: Order, now: string): Order {
   event(o, "importer", unfunded ? "Order cancelled" : "Order cancelled. Refund started", now);
   return o;
 }
+
+// Claims the refund before any money moves, so two requests cannot both send it.
+export function startRefund(order: Order, now: string): Order {
+  if (!order.refund || order.refund.status === "sent") fail("There is no refund to send.");
+  if (refundInFlight(order, now)) fail("This refund is being sent. Try again in a few minutes.");
+  const o = clone(order);
+  o.refund = { ...o.refund!, status: "sending", startedAt: now };
+  return o;
+}
+
+const IN_FLIGHT_MS = 10 * 60_000;
+export const refundInFlight = (order: Order, now: string) =>
+  order.refund?.status === "sending" && Date.parse(now) - Date.parse(order.refund.startedAt ?? now) < IN_FLIGHT_MS;
 
 export function settleRefund(order: Order, result: { ok: boolean; ref?: string }): Order {
   if (!order.refund || order.refund.status === "sent") fail("There is no refund to settle.");
