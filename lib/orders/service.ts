@@ -1,7 +1,7 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { env, paystackLive } from "@/lib/env";
+import { demoAllowed, env, paystackLive } from "@/lib/env";
 import { sendAlerts } from "@/lib/email";
-import { initializePayment, refundPayment, verifyPayment } from "@/lib/paystack";
+import { findRefund, initializePayment, PaystackRefused, refundPayment, verifyPayment } from "@/lib/paystack";
 import { alertsFor } from "./alerts";
 import * as rules from "./rules";
 import { countUnpaidSince, getByPaymentRef, getByToken, getOrder, insertOrder, listByStatus, saveOrder } from "./store";
@@ -37,13 +37,18 @@ async function ownOrder(id: string, email: string): Promise<Order> {
 
 async function payRefund(order: Order): Promise<Order> {
   if (!order.refund || order.refund.status === "sent") return order;
-  if (!paystackLive()) return update(order, (o) => rules.settleRefund(o, { ok: true, ref: "demo" }));
+  const claimed = await update(order, (o) => rules.startRefund(o, now()));
+  if (!paystackLive() && demoAllowed()) return update(claimed, (o) => rules.settleRefund(o, { ok: true, ref: "demo" }));
+  let ref: string;
   try {
-    const ref = await refundPayment(order.payment!.ref, order.refund.kobo);
-    return update(order, (o) => rules.settleRefund(o, { ok: true, ref }));
-  } catch {
-    return update(order, (o) => rules.settleRefund(o, { ok: false }));
+    ref = await refundPayment(claimed.payment!.ref, claimed.refund!.kobo);
+  } catch (err) {
+    if (err instanceof PaystackRefused) return update(claimed, (o) => rules.settleRefund(o, { ok: false }));
+    // No answer, so the refund may have gone out. It stays "sending" until a retry checks with Paystack.
+    console.error("Refund outcome unknown", claimed.id, err);
+    return claimed;
   }
+  return update(claimed, (o) => rules.settleRefund(o, { ok: true, ref }));
 }
 
 // Enough for a busy importer, too few to fill the database from one account.
@@ -61,6 +66,7 @@ export async function createOrder(email: string, raw: unknown): Promise<Order> {
 }
 
 export async function startCheckout(id: string, email: string): Promise<{ url: string }> {
+  if (!paystackLive() && !demoAllowed()) throw new rules.OrderError("Payments are not switched on yet.");
   const order = await ownOrder(id, email);
   const rate = marketRate();
   const ref = `zafe_${order.id.slice(0, 8)}_${Date.now()}`;
@@ -75,11 +81,19 @@ export async function startCheckout(id: string, email: string): Promise<{ url: s
 }
 
 export async function confirmPayment(ref: string): Promise<Order | null> {
-  const order = await getByPaymentRef(ref);
-  if (!order || order.status !== "awaiting_payment" || !paystackLive()) return order;
-  const result = await verifyPayment(ref);
-  if (!result.paid || result.currency !== "NGN" || result.kobo !== order.payment!.totalKobo) return order;
-  return update(order, (o) => rules.fund(o, ref, now()));
+  const known = await getByPaymentRef(ref);
+  if (known?.payment?.paidAt || !paystackLive()) return known;
+  const paid = await verifyPayment(ref);
+  if (!paid.paid) return known;
+  // An earlier checkout page has a reference the order no longer carries, so look it up from the payment itself.
+  const order = known ?? (paid.orderId ? await getOrder(paid.orderId) : null);
+  if (!order) {
+    console.error("Payment received for no known order", ref);
+    return null;
+  }
+  const due = rules.paymentFor(order, ref);
+  if (order.status === "awaiting_payment" && due && paid.currency === "NGN" && paid.kobo === due.totalKobo) return update(order, (o) => rules.fund(o, ref, now()));
+  return update(order, (o) => rules.recordStrayPayment(o, { ref, kobo: paid.kobo, currency: paid.currency }, now()));
 }
 
 export async function supplierView(token: string): Promise<Order> {
@@ -113,7 +127,16 @@ export async function adminResolve(id: string, outcome: "supplier" | "importer")
 }
 
 export async function adminRetryRefund(id: string) {
-  return payRefund(await load(id));
+  const order = await load(id);
+  if (!order.refund || order.refund.status === "sent") return order;
+  if (rules.refundInFlight(order, now())) throw new rules.OrderError("This refund is being sent. Try again in a few minutes.");
+  const ref = paystackLive() ? await findRefund(order.payment!.ref, order.refund.kobo) : null;
+  if (ref) return update(order, (o) => rules.settleRefund(o, { ok: true, ref }));
+  return payRefund(order);
+}
+
+export async function adminStrayReturned(id: string, ref: string) {
+  return update(await load(id), (o) => rules.markStrayReturned(o, ref, now()));
 }
 
 export async function adminCheckSupplier(id: string, verdict: "verified" | "rejected") {

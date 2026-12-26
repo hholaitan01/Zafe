@@ -63,6 +63,14 @@ export interface Payment extends Quote {
   paidAt?: string;
 }
 
+export interface StrayPayment {
+  ref: string;
+  kobo: number;
+  currency: string;
+  at: string;
+  returnedAt?: string;
+}
+
 export interface Inspection {
   city: string;
   report?: { result: "passed" | "failed"; note: string; url: string; at: string };
@@ -101,8 +109,12 @@ export interface Order {
   inspection: Inspection;
   milestones: Milestone[];
   payment?: Payment;
+  // Checkout pages opened before the current one. They can still be paid.
+  earlierPayments?: Payment[];
+  // Money that arrived but could not fund the order. It has to go back to the payer.
+  strayPayments?: StrayPayment[];
   dispute?: { reason: string; openedAt: string; resolvedAt?: string; outcome?: "supplier" | "importer" };
-  refund?: { kobo: number; at: string; status: "pending" | "sent" | "failed"; ref?: string };
+  refund?: { kobo: number; at: string; status: "pending" | "sending" | "sent" | "failed"; ref?: string; startedAt?: string };
   risk?: RiskResult;
   events: OrderEvent[];
   createdAt: string;

@@ -48,13 +48,16 @@ export default async function Admin() {
   if (!isAdminEmail(await currentEmail())) notFound();
   const orders = await listAll();
   const live = orders.filter((o) => o.status === "funded" || o.status === "disputed" || o.status === "completed");
-  const toCheck = live.filter((o) => o.supplierCheck === "pending");
+  // A stage released before a refund or a cancellation is still owed to the supplier.
+  const owed = orders.filter((o) => o.milestones.some((m) => m.payout?.status === "queued"));
+  const toCheck = orders.filter((o) => o.supplierCheck === "pending" && (live.includes(o) || owed.includes(o)));
   const inspections = orders.filter((o) => (o.status === "funded" && !inspectionPassed(o)) || (o.status === "disputed" && !o.inspection.report));
   const bills = orders
     .filter((o) => o.status === "funded" || o.status === "disputed")
     .flatMap((o) => o.milestones.filter((m) => m.kind === "shipment" && m.status === "submitted" && m.billOfLading?.status !== "accepted").map((m) => ({ o, m })));
-  const payouts = live.flatMap((o) => o.milestones.filter((m) => m.payout?.status === "queued").map((m) => ({ o, m })));
+  const payouts = owed.flatMap((o) => o.milestones.filter((m) => m.payout?.status === "queued").map((m) => ({ o, m })));
   const disputes = orders.filter((o) => o.status === "disputed");
+  const strays = orders.flatMap((o) => (o.strayPayments ?? []).filter((p) => !p.returnedAt).map((p) => ({ o, p })));
   const refunds = orders.filter((o) => o.refund && o.refund.status !== "sent");
 
   return (
@@ -154,6 +157,17 @@ export default async function Admin() {
                   {o.importerEmail} · {ngn(o.refund!.kobo)} · {o.refund!.status}
                 </span>
                 <ActionButton url={api(o)} payload={{ action: "retry-refund" }} label="Retry refund" busyLabel="Retrying…" size="sm" variant="ghost" />
+              </div>
+            ))}
+          </Section>
+
+          <Section title="Payments to return" empty="No payments to return.">
+            {strays.map(({ o, p }) => (
+              <div key={p.ref} className="card row between">
+                <span>
+                  {o.importerEmail} · {p.currency} {(p.kobo / 100).toLocaleString("en-US")} · {p.ref}
+                </span>
+                <ActionButton url={api(o)} payload={{ action: "stray-returned", ref: p.ref }} label="Mark returned" busyLabel="Saving…" size="sm" variant="ghost" confirm="Mark this returned? Refund it in Paystack first." />
               </div>
             ))}
           </Section>
