@@ -59,7 +59,7 @@ export function cleanInput(raw: unknown): NewOrderInput {
     bank: {
       beneficiary: text(b.beneficiary),
       bankName: text(b.bankName),
-      swift: text(b.swift, 11).toUpperCase().replace(/\s/g, ""),
+      swift: text(b.swift, 40).toUpperCase().replace(/\s/g, ""),
       account: text(b.account, 40).replace(/\s/g, ""),
       currency: b.currency === "CNY" ? "CNY" : "USD",
     },
@@ -72,12 +72,13 @@ export function cleanInput(raw: unknown): NewOrderInput {
     invoiceRef: text(g.invoiceRef, 80),
   };
   const amountUsd = Math.round(Number(r.amountUsd) * 100) / 100;
-  const terms = (r.terms in TERMS ? r.terms : "30-70") as TermsKey;
+  const terms = r.terms as TermsKey;
 
   if (!supplier.company || !supplier.contact) fail("Add the supplier's company and contact name.");
   if (!EMAIL.test(supplier.email)) fail("Add a valid supplier email.");
   if (!supplier.bank.beneficiary || !supplier.bank.bankName || !supplier.bank.account) fail("Add the supplier's full bank details.");
   if (!SWIFT.test(supplier.bank.swift)) fail("The SWIFT code should be 8 or 11 letters and digits.");
+  if (!Object.hasOwn(TERMS, String(terms))) fail("Choose the payment stages from the list.");
   if (!goods.description || !goods.quantity) fail("Describe the goods and the quantity.");
   if (!Number.isFinite(amountUsd) || amountUsd < 100 || amountUsd > 1_000_000) fail("The order value must be between $100 and $1,000,000.");
   const inspectionCity = text(r.inspectionCity, 60);
@@ -305,7 +306,9 @@ export function resolveDispute(order: Order, outcome: "supplier" | "importer", n
     closeIfDone(o, now);
   } else {
     const goodsKobo = (o.payment?.principalKobo ?? 0) + (o.payment?.fxMarginKobo ?? 0);
-    const kobo = Math.round((goodsKobo * remainingPercent(o)) / 100);
+    // The inspection fee goes back too, unless an inspection has taken place.
+    const inspectionKobo = o.inspection?.report ? 0 : (o.payment?.inspectionKobo ?? 0);
+    const kobo = Math.round((goodsKobo * remainingPercent(o)) / 100) + inspectionKobo;
     if (kobo > 0) o.refund = { kobo, at: now, status: "pending" };
     o.milestones.filter((m) => m.status !== "released").forEach((m) => (m.status = "refunded"));
     o.status = "refunded";

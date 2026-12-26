@@ -22,6 +22,10 @@ assert.equal(input.supplier.email, "sales@example.cn");
 assert.equal(input.supplier.bank.swift, "BKCHCNBJ");
 assert.equal(input.amountUsd, 10000.01);
 assert.throws(() => r.cleanInput({ ...input, amountUsd: 50 }), r.OrderError);
+const swift = (code: string) => r.cleanInput({ ...input, supplier: { ...input.supplier, bank: { ...input.supplier.bank, swift: code } } }).supplier.bank.swift;
+assert.equal(swift("BKCH CN BJ 110"), "BKCHCNBJ110");
+assert.throws(() => swift("BKCHCNBJ1101"), r.OrderError);
+for (const terms of ["100%", "toString", undefined]) assert.throws(() => r.cleanInput({ ...input, terms }), r.OrderError);
 assert.throws(() => r.cleanInput({ ...input, supplier: { ...input.supplier, bank: { ...input.supplier.bank, swift: "BAD" } } }), r.OrderError);
 assert.throws(() => r.cleanInput({ ...input, inspectionCity: "" }), r.OrderError);
 
@@ -132,6 +136,10 @@ const refunded = r.resolveDispute(f, "importer", now);
 assert.equal(refunded.status, "refunded");
 assert.equal(refunded.refund?.kobo, Math.round(((q.principalKobo + q.fxMarginKobo) * 70) / 100));
 assert.equal(r.settleRefund(refunded, { ok: false }).refund?.status, "failed");
+
+// With no inspection done, the inspection fee goes back with the goods money.
+const uninspected = r.resolveDispute(r.openDispute(deposited, "Supplier stopped replying to messages", now), "importer", now);
+assert.equal(uninspected.refund?.kobo, Math.round(((q.principalKobo + q.fxMarginKobo) * 70) / 100) + q.inspectionKobo);
 
 // A refund is claimed before it is sent, so it cannot go out twice.
 const sending = r.startRefund(refunded, now);

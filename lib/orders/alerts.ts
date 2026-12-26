@@ -131,7 +131,8 @@ export function alertsFor(before: Order, after: Order, ctx: AlertContext): Alert
 
   // Dispute opened. The supplier already heard about a failed inspection above.
   const byInspection = newReport && report?.result === "failed";
-  if (!before.dispute && after.dispute && !byInspection) {
+  const newDispute = after.dispute && after.dispute.openedAt !== before.dispute?.openedAt;
+  if (newDispute && after.dispute && !byInspection) {
     admins("Dispute opened", `Reason: ${after.dispute.reason}`);
     supplier(
       "The buyer opened a dispute",
@@ -139,12 +140,12 @@ export function alertsFor(before: Order, after: Order, ctx: AlertContext): Alert
       [`Reason: ${after.dispute.reason}`, "Payments are on hold while Zafe looks into it."],
       [`原因：${after.dispute.reason}`, "Zafe 处理期间，付款暂停。"],
     );
-  } else if (!before.dispute && after.dispute) {
+  } else if (newDispute && after.dispute) {
     admins("Dispute opened by a failed inspection", `Reason: ${after.dispute.reason}`);
   }
 
   // Dispute settled.
-  if (!before.dispute?.resolvedAt && after.dispute?.resolvedAt) {
+  if (after.dispute?.resolvedAt && after.dispute.resolvedAt !== before.dispute?.resolvedAt) {
     const forSupplier = after.dispute.outcome === "supplier";
     importer("Dispute settled", forSupplier ? "Zafe settled the dispute for the supplier." : "Zafe settled the dispute in your favour. The remaining funds are being refunded.");
     supplier(
@@ -153,6 +154,23 @@ export function alertsFor(before: Order, after: Order, ctx: AlertContext): Alert
       [forSupplier ? "Zafe settled the dispute in your favour." : "Zafe settled the dispute for the buyer. The remaining funds go back to the buyer."],
       [forSupplier ? "Zafe 已判定争议对您有利。" : "Zafe 已判定争议对买家有利，剩余款项将退还买家。"],
     );
+  }
+
+  // Cancelled after it was paid. The supplier was already told the money is held.
+  if (before.status === "funded" && after.status === "cancelled") {
+    importer("Order cancelled", "Your order is cancelled and your refund has started.");
+    supplier(
+      "The buyer cancelled this order",
+      "买家已取消订单",
+      ["The buyer cancelled this order before you accepted it. Please do not start production or ship."],
+      ["买家在您接受订单之前取消了订单。请不要开始生产或发货。"],
+    );
+    admins("Funded order cancelled", "The refund has started. Cancel any inspection already booked.");
+  }
+
+  // Supplier account rejected.
+  if (before.supplierCheck !== "rejected" && after.supplierCheck === "rejected") {
+    importer("Supplier account not confirmed", "Zafe could not confirm that the bank account belongs to your supplier. No money will be sent to it.", "Do not pay the supplier directly. If you are in doubt, open a dispute on the order page.");
   }
 
   // A payment the order could not use.
