@@ -33,7 +33,7 @@ export default function DisputeForm({ id }: { id: string }) {
         <span>What went wrong?</span>
         <textarea className="input" required minLength={10} value={reason} onChange={(e) => setReason(e.target.value)} placeholder="e.g. The photos show a different product from the invoice." />
       </label>
-      <p className="hint">Money not yet released is frozen until Zafe reviews the evidence from both sides.</p>
+      <p className="hint">Money not yet released is frozen until Zafe reviews the evidence from both sides. A released payment that has not been sent yet is held until then too, but still goes to the supplier.</p>
       <div className="row">
         <button className="btn btn-danger" disabled={busy}>
           {busy && <Spinner />}

@@ -58,7 +58,7 @@ const sections = (): LegalSection[] => [
         "Balance on shipment: paid only after both of these are on the order: an inspection recorded as passed, and a bill of lading uploaded by the supplier and accepted by Zafe. Neither the importer nor a time limit can release this stage earlier.",
         `Arrival stage, where the order has one: once the balance is unlocked, the importer can release it, or it is released automatically ${env.autoReleaseDays} days after the supplier posts proof of arrival, unless a dispute is opened.`,
       ],
-      "Once a stage is released, Zafe sends that amount to the supplier's locked account through the payout partner. A released payment cannot be recalled.",
+      "Once a stage is released, Zafe sends that amount to the supplier's locked account through the payout partner. If a dispute opens before it is sent, Zafe holds it until the dispute is settled and then sends it. A released payment cannot be recalled.",
     ],
   },
   {
@@ -130,7 +130,7 @@ export default function Terms() {
   return (
     <Legal
       title="Terms of service"
-      updated="21 December 2026"
+      updated="26 December 2026"
       intro="These terms explain how Zafe holds and pays out money for orders between Nigerian importers and their suppliers in China."
       sections={sections()}
     />

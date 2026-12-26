@@ -124,7 +124,9 @@ export default async function Admin() {
                   <strong className="mono">{usd(milestoneUsd(o, m.id))}</strong>
                 </div>
                 <Bank order={o} />
-                {o.supplierCheck === "verified" ? (
+                {o.status === "disputed" ? (
+                  <div className="note note-danger">On hold. Do not send this until the dispute is settled. If it already left the bank, add the reference after you settle.</div>
+                ) : o.supplierCheck === "verified" ? (
                   <PayoutForm orderId={o.id} milestoneId={m.id} />
                 ) : (
                   <div className="note note-gold">Verify the supplier account before sending.</div>
@@ -144,7 +146,7 @@ export default async function Admin() {
                 <Milestones order={o} />
                 <div className="row">
                   <ActionButton url={api(o)} payload={{ action: "resolve-supplier" }} label="Resolve for supplier" busyLabel="Resolving…" size="sm" confirm="Resolve for the supplier? Stages already cleared are released. The balance still needs a passed inspection and an accepted bill of lading." />
-                  <ActionButton url={api(o)} payload={{ action: "resolve-importer" }} label="Refund the rest to importer" busyLabel="Resolving…" size="sm" variant="danger" confirm="Refund all unreleased money to the importer?" />
+                  <ActionButton url={api(o)} payload={{ action: "resolve-importer" }} label="Refund the rest to importer" busyLabel="Resolving…" size="sm" variant="danger" confirm="Refund all unreleased money to the importer? A stage already released still goes to the supplier." />
                 </div>
               </div>
             ))}

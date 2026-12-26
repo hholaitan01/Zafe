@@ -13,7 +13,7 @@ The importer pays in naira. Zafe holds the money and pays the supplier in stages
 5. **Inspect.** An admin records the agent's report as passed or failed. A failed inspection opens a dispute and freezes the balance.
 6. **Pay out.** An admin verifies the supplier's bank account, sends the transfer and records its reference.
 7. **Alerts.** Every step emails the people who need to act: the importer, the supplier (in English and Chinese, with their private link) and the admins in `ADMIN_EMAILS`. Admins hear about new funded orders, bills of lading to check, payouts to send, disputes and failed refunds.
-8. **Dispute.** The importer can freeze the unreleased money. An admin settles it for one side. Settling for the supplier releases only stages that are already cleared; the balance still waits for a passed inspection and an accepted bill of lading. Settling for the importer refunds the rest.
+8. **Dispute.** The importer can freeze the unreleased money. A payout already released but not yet sent is held too, and goes out once the dispute is settled. An admin settles it for one side. Settling for the supplier releases only stages that are already cleared; the balance still waits for a passed inspection and an accepted bill of lading. Settling for the importer refunds the rest.
 
 ## Stack
 

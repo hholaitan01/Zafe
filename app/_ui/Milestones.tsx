@@ -18,7 +18,7 @@ export default function Milestones({ order, action }: { order: Order; action?: (
             </div>
             <div className="row">
               <MilestoneBadge status={m.status} />
-              {m.payout && <span className="small muted">{m.payout.status === "sent" ? `Paid to supplier ${date(m.payout.sentAt!)}` : "Payout to supplier queued"}</span>}
+              {m.payout && <span className="small muted">{m.payout.status === "sent" ? `Paid to supplier ${date(m.payout.sentAt!)}` : order.status === "disputed" ? "Payout to supplier on hold until the dispute is settled" : "Payout to supplier queued"}</span>}
             </div>
             {m.billOfLading && (
               <span className={`small ${m.billOfLading.status === "rejected" ? "error" : "muted"}`}>
