@@ -112,6 +112,21 @@ step((x) => r.openDispute(x, "Supplier stopped replying to messages", t(3)));
 assert.deepEqual(subjects(SUPPLIER), ["The buyer opened a dispute / 买家已发起争议"]);
 assert.deepEqual(subjects(ADMIN), ["[Zafe admin] Dispute opened"]);
 
+// A second dispute is announced like the first.
+step((x) => r.resolveDispute(x, "supplier", t(4)));
+step((x) => r.openDispute(x, "Supplier stopped replying again", t(5)));
+assert.deepEqual(subjects(SUPPLIER), ["The buyer opened a dispute / 买家已发起争议"]);
+assert.deepEqual(subjects(ADMIN), ["[Zafe admin] Dispute opened"]);
+step((x) => r.resolveDispute(x, "importer", t(6)));
+assert.deepEqual(subjects(IMPORTER), ["Dispute settled"]);
+
+// Cancelling a paid order tells everyone who was told about the payment.
+o = r.fund(r.startPayment(r.createOrder(input, IMPORTER, { id: "o4", token: "tok4" }, pricing, t(1)), "ref4", r.quote(f, 1500)), "ref4", t(1));
+step((x) => r.cancelOrder(x, t(2)));
+assert.deepEqual(subjects(IMPORTER), ["Order cancelled"]);
+assert.equal(to(SUPPLIER).length, 1);
+assert.deepEqual(subjects(ADMIN), ["[Zafe admin] Funded order cancelled"]);
+
 // No admin list means no admin emails.
 assert.equal(alertsFor(f, r.openDispute(f, "Supplier stopped replying to messages", t(3)), { ...ctx, adminEmails: [] }).filter((a) => a.to.includes(ADMIN)).length, 0);
 
