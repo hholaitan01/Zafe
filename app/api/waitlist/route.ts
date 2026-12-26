@@ -13,12 +13,14 @@ export const POST = handle(async (req) => {
   if (str(b.company, 100)) return { ok: true };
   const email = str(b.email, 254).toLowerCase();
   if (!EMAIL.test(email)) throw new HttpError(400, "Enter a valid email address.");
-  const code = await joinWaitlist({
+  const joined = await joinWaitlist({
     email,
     name: str(b.name, 80) || undefined,
     source: str(b.source, 40) || "import-escrow",
     ref: str(b.ref, 64) || undefined,
   });
-  if (!code) throw new HttpError(500, "Could not join the waitlist. Please try again.");
+  if (!joined) throw new HttpError(500, "Could not join the waitlist. Please try again.");
+  // Anyone can type any address, so a place and a referral code are shown only when it is first added.
+  if (!joined.isNew) return { ok: true };
   return { ok: true, ...(await standing(email)) };
 });

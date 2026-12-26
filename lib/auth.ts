@@ -1,6 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { authLive, env } from "@/lib/env";
+import { authLive, demoAllowed, env } from "@/lib/env";
 
 export const DEMO_COOKIE = "zafe_demo";
 
@@ -22,6 +22,7 @@ export async function supabaseServer() {
 
 export async function currentEmail(): Promise<string | null> {
   if (!authLive()) {
+    if (!demoAllowed()) return null;
     const email = (await cookies()).get(DEMO_COOKIE)?.value;
     return email ? decodeURIComponent(email).toLowerCase() : null;
   }
@@ -31,6 +32,6 @@ export async function currentEmail(): Promise<string | null> {
 
 export function isAdminEmail(email: string | null): boolean {
   if (!email) return false;
-  if (!authLive()) return true;
+  if (!authLive()) return demoAllowed();
   return env.adminEmails.includes(email);
 }
