@@ -273,10 +273,10 @@ export function resolveDispute(order: Order, outcome: "supplier" | "importer", n
   if (outcome === "supplier") {
     o.status = "funded";
     const open = o.milestones.filter((m) => m.status !== "released");
-    const payable = open.filter((m) => canRelease(o, m) && (m.kind !== "shipment" || m.status === "submitted"));
+    const payable = open.filter((m) => m.status === "submitted" && canRelease(o, m));
     payable.forEach((m) => releaseInto(m, now));
     const held = open.length - payable.length;
-    event(o, "admin", held ? `Dispute resolved for the supplier. ${LOCKED_BALANCE}` : "Dispute resolved for the supplier. Remaining funds released", now);
+    event(o, "admin", held ? `Dispute resolved for the supplier. Each remaining stage still needs its proof. ${LOCKED_BALANCE}` : "Dispute resolved for the supplier. Remaining funds released", now);
     closeIfDone(o, now);
   } else {
     const goodsKobo = (o.payment?.principalKobo ?? 0) + (o.payment?.fxMarginKobo ?? 0);

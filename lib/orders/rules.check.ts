@@ -129,8 +129,14 @@ f = r.reviewBillOfLading(f, "m2", "accepted", "", now);
 assert.equal(f.milestones[1].status, "submitted");
 f = r.resolveDispute(f, "supplier", now);
 assert.equal(f.milestones[1].status, "released");
-assert.equal(f.milestones[2].status, "released");
-assert.equal(f.status, "completed");
+assert.equal(f.milestones[2].status, "pending", "arrival still needs its proof");
+assert.equal(f.status, "funded");
+
+// A supplier who never accepted or posted proof is not paid by winning a dispute.
+let idle = r.createOrder(input, "a@b.co", { id: "o5", token: "t5" }, pricing, now);
+idle = r.fund(r.startPayment(idle, "ref5", r.quote(idle, 1500)), "ref5", now);
+idle = r.resolveDispute(r.openDispute(idle, "Supplier never replied to me", now), "supplier", now);
+assert.ok(idle.milestones.every((m) => m.status === "pending"));
 
 let c = r.createOrder(input, "a@b.co", { id: "o2", token: "t2" }, pricing, now);
 c = r.fund(r.startPayment(c, "ref2", r.quote(c, 1500)), "ref2", now);
