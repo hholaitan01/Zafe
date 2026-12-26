@@ -42,17 +42,35 @@ async function many(filter: { importerEmail?: string; statuses?: OrderStatus[] }
       .filter((o) => !filter.statuses || filter.statuses.includes(o.status))
       .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   }
-  let q = db().from("orders").select("data").order("created_at", { ascending: false }).limit(500);
-  if (filter.importerEmail) q = q.eq("importer_email", filter.importerEmail);
-  if (filter.statuses) q = q.in("status", filter.statuses);
-  const { data, error } = await q;
-  if (error) throw error;
-  return (data ?? []).map((r) => r.data as Order);
+  // Supabase returns a limited number of rows per request, so read page by page until none are left.
+  const out = new Map<string, Order>();
+  for (let from = 0; ; ) {
+    let q = db().from("orders").select("data").order("created_at", { ascending: false }).order("id").range(from, from + 499);
+    if (filter.importerEmail) q = q.eq("importer_email", filter.importerEmail);
+    if (filter.statuses) q = q.in("status", filter.statuses);
+    const { data, error } = await q;
+    if (error) throw error;
+    if (!data?.length) return [...out.values()];
+    for (const r of data) out.set((r.data as Order).id, r.data as Order);
+    from += data.length;
+  }
 }
 
 export const listForImporter = (email: string) => many({ importerEmail: email.toLowerCase() });
 export const listByStatus = (statuses: OrderStatus[]) => many({ statuses });
 export const listAll = () => many({});
+
+export async function countUnpaidSince(email: string, since: string): Promise<number> {
+  if (!dbLive()) return [...mem().values()].filter((o) => o.importerEmail === email && o.status === "awaiting_payment" && o.createdAt >= since).length;
+  const { count, error } = await db()
+    .from("orders")
+    .select("id", { count: "exact", head: true })
+    .eq("importer_email", email)
+    .eq("status", "awaiting_payment")
+    .gte("created_at", since);
+  if (error) throw error;
+  return count ?? 0;
+}
 
 export async function insertOrder(order: Order): Promise<Order> {
   if (!dbLive()) {

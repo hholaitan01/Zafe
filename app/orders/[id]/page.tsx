@@ -19,8 +19,9 @@ export const metadata = { title: "Order" };
 async function load(id: string, email: string, reference?: string): Promise<Order | null> {
   const order = await getOrder(id);
   if (!order || order.importerEmail !== email) return null;
-  if (reference && order.status === "awaiting_payment" && order.payment?.ref === reference) {
-    return (await confirmPayment(reference).catch(() => null)) ?? order;
+  if (reference && !order.payment?.paidAt) {
+    const confirmed = await confirmPayment(reference).catch(() => null);
+    if (confirmed?.id === order.id) return confirmed;
   }
   return order;
 }
@@ -160,6 +161,10 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
                 {order.dispute.resolvedAt && ` · Resolved ${date(order.dispute.resolvedAt)} for the ${order.dispute.outcome === "importer" ? "importer" : "supplier"}`}
               </p>
             </section>
+          )}
+
+          {order.strayPayments?.some((p) => !p.returnedAt) && (
+            <div className="note note-gold">We received a payment this order could not use. Zafe is returning it to you.</div>
           )}
 
           {order.refund && (

@@ -22,6 +22,10 @@ assert.equal(input.supplier.email, "sales@example.cn");
 assert.equal(input.supplier.bank.swift, "BKCHCNBJ");
 assert.equal(input.amountUsd, 10000.01);
 assert.throws(() => r.cleanInput({ ...input, amountUsd: 50 }), r.OrderError);
+const swift = (code: string) => r.cleanInput({ ...input, supplier: { ...input.supplier, bank: { ...input.supplier.bank, swift: code } } }).supplier.bank.swift;
+assert.equal(swift("BKCH CN BJ 110"), "BKCHCNBJ110");
+assert.throws(() => swift("BKCHCNBJ1101"), r.OrderError);
+for (const terms of ["100%", "toString", undefined]) assert.throws(() => r.cleanInput({ ...input, terms }), r.OrderError);
 assert.throws(() => r.cleanInput({ ...input, supplier: { ...input.supplier, bank: { ...input.supplier.bank, swift: "BAD" } } }), r.OrderError);
 assert.throws(() => r.cleanInput({ ...input, inspectionCity: "" }), r.OrderError);
 
@@ -48,6 +52,21 @@ assert.throws(() => r.fund(o, "x", now), r.OrderError);
 assert.throws(() => r.recordInspection(o, { result: "passed", note: "ok", url: "" }, now), r.OrderError);
 o = r.startPayment(o, "ref1", q);
 assert.throws(() => r.fund(o, "wrong", now), r.OrderError);
+
+// A second checkout page does not lose the first: either one can be paid, at its own price.
+const reopened = r.startPayment(o, "ref1b", r.quote(o, 1600));
+const paidFirst = r.fund(reopened, "ref1", now);
+assert.equal(paidFirst.payment?.ref, "ref1");
+assert.equal(paidFirst.payment?.totalKobo, q.totalKobo);
+assert.deepEqual(paidFirst.earlierPayments?.map((p) => p.ref), ["ref1b"]);
+
+// Money that arrives for a closed order is kept on record until it is returned.
+let stray = r.recordStrayPayment(r.cancelOrder(o, now), { ref: "ref1", kobo: q.totalKobo, currency: "NGN" }, now);
+assert.equal(stray.strayPayments?.length, 1);
+assert.equal(r.recordStrayPayment(stray, { ref: "ref1", kobo: q.totalKobo, currency: "NGN" }, now), stray);
+stray = r.markStrayReturned(stray, "ref1", now);
+assert.throws(() => r.markStrayReturned(stray, "ref1", now), r.OrderError);
+
 o = r.fund(o, "ref1", now);
 assert.equal(o.status, "funded");
 
@@ -118,6 +137,16 @@ assert.equal(refunded.status, "refunded");
 assert.equal(refunded.refund?.kobo, Math.round(((q.principalKobo + q.fxMarginKobo) * 70) / 100));
 assert.equal(r.settleRefund(refunded, { ok: false }).refund?.status, "failed");
 
+// With no inspection done, the inspection fee goes back with the goods money.
+const uninspected = r.resolveDispute(r.openDispute(deposited, "Supplier stopped replying to messages", now), "importer", now);
+assert.equal(uninspected.refund?.kobo, Math.round(((q.principalKobo + q.fxMarginKobo) * 70) / 100) + q.inspectionKobo);
+
+// A refund is claimed before it is sent, so it cannot go out twice.
+const sending = r.startRefund(refunded, now);
+assert.throws(() => r.startRefund(sending, now), r.OrderError);
+assert.equal(r.startRefund(sending, later).refund?.status, "sending");
+assert.throws(() => r.startRefund(r.settleRefund(sending, { ok: true, ref: "1" }), later), r.OrderError);
+
 // Resolving for the supplier reopens the order but cannot skip the inspection or the bill of lading.
 f = r.resolveDispute(f, "supplier", now);
 assert.equal(f.status, "funded");
@@ -129,8 +158,14 @@ f = r.reviewBillOfLading(f, "m2", "accepted", "", now);
 assert.equal(f.milestones[1].status, "submitted");
 f = r.resolveDispute(f, "supplier", now);
 assert.equal(f.milestones[1].status, "released");
-assert.equal(f.milestones[2].status, "released");
-assert.equal(f.status, "completed");
+assert.equal(f.milestones[2].status, "pending", "arrival still needs its proof");
+assert.equal(f.status, "funded");
+
+// A supplier who never accepted or posted proof is not paid by winning a dispute.
+let idle = r.createOrder(input, "a@b.co", { id: "o5", token: "t5" }, pricing, now);
+idle = r.fund(r.startPayment(idle, "ref5", r.quote(idle, 1500)), "ref5", now);
+idle = r.resolveDispute(r.openDispute(idle, "Supplier never replied to me", now), "supplier", now);
+assert.ok(idle.milestones.every((m) => m.status === "pending"));
 
 let c = r.createOrder(input, "a@b.co", { id: "o2", token: "t2" }, pricing, now);
 c = r.fund(r.startPayment(c, "ref2", r.quote(c, 1500)), "ref2", now);
