@@ -39,3 +39,5 @@ export const env = {
 export const authLive = () => Boolean(env.supabaseUrl && env.supabaseAnonKey);
 export const dbLive = () => Boolean(env.supabaseUrl && env.serviceRoleKey);
 export const paystackLive = () => Boolean(env.paystackSecret);
+// Demo sign-in, demo admin and demo payments are for a laptop only, never a deployment or a real database.
+export const demoAllowed = () => !dbLive() && !process.env.VERCEL;

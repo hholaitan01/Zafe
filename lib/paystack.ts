@@ -2,6 +2,10 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { env } from "@/lib/env";
 
 const API = "https://api.paystack.co";
+const TIMEOUT_MS = 20_000;
+
+// Paystack answered and said no. Any other error means the outcome is unknown.
+export class PaystackRefused extends Error {}
 
 async function call<T>(path: string, init?: { method?: string; body?: unknown }): Promise<T> {
   const res = await fetch(`${API}${path}`, {
@@ -9,9 +13,13 @@ async function call<T>(path: string, init?: { method?: string; body?: unknown })
     headers: { Authorization: `Bearer ${env.paystackSecret}`, "Content-Type": "application/json" },
     body: init?.body ? JSON.stringify(init.body) : undefined,
     cache: "no-store",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   const json = (await res.json().catch(() => null)) as { status?: boolean; message?: string; data?: T } | null;
-  if (!res.ok || !json?.status) throw new Error(json?.message || `Paystack error ${res.status}`);
+  if (!res.ok || !json?.status) {
+    const message = json?.message || `Paystack error ${res.status}`;
+    throw json && res.status < 500 ? new PaystackRefused(message) : new Error(message);
+  }
   return json.data as T;
 }
 
@@ -29,14 +37,25 @@ export function initializePayment(input: { email: string; kobo: number; ref: str
   });
 }
 
-export async function verifyPayment(ref: string): Promise<{ paid: boolean; kobo: number; currency: string }> {
-  const data = await call<{ status: string; amount: number; currency: string }>(`/transaction/verify/${encodeURIComponent(ref)}`);
-  return { paid: data.status === "success", kobo: data.amount, currency: data.currency };
+const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+
+export async function verifyPayment(ref: string): Promise<{ id: number; paid: boolean; kobo: number; currency: string; orderId: string | null }> {
+  const data = await call<{ id: number; status: string; amount: number; currency: string; metadata?: { orderId?: unknown } | string | null }>(`/transaction/verify/${encodeURIComponent(ref)}`);
+  const orderId = typeof data.metadata === "object" ? data.metadata?.orderId : undefined;
+  return { id: data.id, paid: data.status === "success", kobo: data.amount, currency: data.currency, orderId: typeof orderId === "string" && UUID.test(orderId) ? orderId : null };
 }
 
 export async function refundPayment(ref: string, kobo: number): Promise<string> {
   const data = await call<{ id?: number }>("/refund", { method: "POST", body: { transaction: ref, amount: kobo } });
   return String(data.id ?? ref);
+}
+
+// The refund Paystack already holds for this payment, if there is one.
+export async function findRefund(ref: string, kobo: number): Promise<string | null> {
+  const { id } = await verifyPayment(ref);
+  const list = await call<{ id: number; amount: number; status: string }[]>(`/refund?transaction=${id}`);
+  const match = list.find((r) => r.amount === kobo && r.status !== "failed");
+  return match ? String(match.id) : null;
 }
 
 export function validSignature(rawBody: string, signature: string | null): boolean {
