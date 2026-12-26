@@ -155,6 +155,14 @@ export function alertsFor(before: Order, after: Order, ctx: AlertContext): Alert
     );
   }
 
+  // A payment the order could not use.
+  for (const p of after.strayPayments ?? []) {
+    if (before.strayPayments?.some((x) => x.ref === p.ref)) continue;
+    const amount = `${p.currency} ${(p.kobo / 100).toLocaleString("en-US")}`;
+    importer("Extra payment received", `We received ${amount} that this order could not use. Zafe is returning it to you.`);
+    admins("Payment to return", `${amount}, Paystack reference ${p.ref}. Refund it in Paystack, then mark it returned in admin.`);
+  }
+
   // Refund.
   if (before.refund?.status !== "sent" && after.refund?.status === "sent") {
     importer("Refund sent", "Your refund was sent to the card or account you paid with.");

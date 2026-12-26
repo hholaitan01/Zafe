@@ -48,6 +48,21 @@ assert.throws(() => r.fund(o, "x", now), r.OrderError);
 assert.throws(() => r.recordInspection(o, { result: "passed", note: "ok", url: "" }, now), r.OrderError);
 o = r.startPayment(o, "ref1", q);
 assert.throws(() => r.fund(o, "wrong", now), r.OrderError);
+
+// A second checkout page does not lose the first: either one can be paid, at its own price.
+const reopened = r.startPayment(o, "ref1b", r.quote(o, 1600));
+const paidFirst = r.fund(reopened, "ref1", now);
+assert.equal(paidFirst.payment?.ref, "ref1");
+assert.equal(paidFirst.payment?.totalKobo, q.totalKobo);
+assert.deepEqual(paidFirst.earlierPayments?.map((p) => p.ref), ["ref1b"]);
+
+// Money that arrives for a closed order is kept on record until it is returned.
+let stray = r.recordStrayPayment(r.cancelOrder(o, now), { ref: "ref1", kobo: q.totalKobo, currency: "NGN" }, now);
+assert.equal(stray.strayPayments?.length, 1);
+assert.equal(r.recordStrayPayment(stray, { ref: "ref1", kobo: q.totalKobo, currency: "NGN" }, now), stray);
+stray = r.markStrayReturned(stray, "ref1", now);
+assert.throws(() => r.markStrayReturned(stray, "ref1", now), r.OrderError);
+
 o = r.fund(o, "ref1", now);
 assert.equal(o.status, "funded");
 
@@ -117,6 +132,12 @@ const refunded = r.resolveDispute(f, "importer", now);
 assert.equal(refunded.status, "refunded");
 assert.equal(refunded.refund?.kobo, Math.round(((q.principalKobo + q.fxMarginKobo) * 70) / 100));
 assert.equal(r.settleRefund(refunded, { ok: false }).refund?.status, "failed");
+
+// A refund is claimed before it is sent, so it cannot go out twice.
+const sending = r.startRefund(refunded, now);
+assert.throws(() => r.startRefund(sending, now), r.OrderError);
+assert.equal(r.startRefund(sending, later).refund?.status, "sending");
+assert.throws(() => r.startRefund(r.settleRefund(sending, { ok: true, ref: "1" }), later), r.OrderError);
 
 // Resolving for the supplier reopens the order but cannot skip the inspection or the bill of lading.
 f = r.resolveDispute(f, "supplier", now);

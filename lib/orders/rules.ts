@@ -152,16 +152,41 @@ const find = (o: Order, id: string): Milestone => o.milestones.find((m) => m.id 
 
 export function startPayment(order: Order, ref: string, priced: Quote): Order {
   if (order.status !== "awaiting_payment") fail("This order is not waiting for payment.");
-  return { ...clone(order), payment: { ref, ...priced } };
+  const o = clone(order);
+  if (o.payment) o.earlierPayments = [...(o.earlierPayments ?? []), o.payment];
+  o.payment = { ref, ...priced };
+  return o;
 }
+
+// The checkout page this reference belongs to, current or earlier.
+export const paymentFor = (order: Order, ref: string) => [order.payment, ...(order.earlierPayments ?? [])].find((p) => p?.ref === ref);
 
 export function fund(order: Order, ref: string, now: string): Order {
   if (order.status !== "awaiting_payment") fail("This order is not waiting for payment.");
-  if (order.payment?.ref !== ref) fail("Payment reference does not match this order.");
+  if (!paymentFor(order, ref)) fail("Payment reference does not match this order.");
   const o = clone(order);
+  const paid = paymentFor(o, ref)!;
+  o.earlierPayments = [o.payment!, ...(o.earlierPayments ?? [])].filter((p) => p !== paid);
+  o.payment = { ...paid, paidAt: now };
   o.status = "funded";
-  o.payment!.paidAt = now;
   event(o, "system", "Payment received and held in escrow", now);
+  return o;
+}
+
+export function recordStrayPayment(order: Order, paid: { ref: string; kobo: number; currency: string }, now: string): Order {
+  if (order.strayPayments?.some((p) => p.ref === paid.ref)) return order;
+  if (order.payment?.ref === paid.ref && order.payment.paidAt) return order;
+  const o = clone(order);
+  o.strayPayments = [...(o.strayPayments ?? []), { ...paid, at: now }];
+  event(o, "system", "A payment arrived that this order could not use. Zafe will return it", now);
+  return o;
+}
+
+export function markStrayReturned(order: Order, ref: string, now: string): Order {
+  const o = clone(order);
+  const stray = o.strayPayments?.find((p) => p.ref === ref && !p.returnedAt) ?? fail("There is no payment to return.");
+  stray.returnedAt = now;
+  event(o, "admin", "The extra payment was returned", now);
   return o;
 }
 
@@ -304,6 +329,19 @@ export function cancelOrder(order: Order, now: string): Order {
   event(o, "importer", unfunded ? "Order cancelled" : "Order cancelled. Refund started", now);
   return o;
 }
+
+// Claims the refund before any money moves, so two requests cannot both send it.
+export function startRefund(order: Order, now: string): Order {
+  if (!order.refund || order.refund.status === "sent") fail("There is no refund to send.");
+  if (refundInFlight(order, now)) fail("This refund is being sent. Try again in a few minutes.");
+  const o = clone(order);
+  o.refund = { ...o.refund!, status: "sending", startedAt: now };
+  return o;
+}
+
+const IN_FLIGHT_MS = 10 * 60_000;
+export const refundInFlight = (order: Order, now: string) =>
+  order.refund?.status === "sending" && Date.parse(now) - Date.parse(order.refund.startedAt ?? now) < IN_FLIGHT_MS;
 
 export function settleRefund(order: Order, result: { ok: boolean; ref?: string }): Order {
   if (!order.refund || order.refund.status === "sent") fail("There is no refund to settle.");

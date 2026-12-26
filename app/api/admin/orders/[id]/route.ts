@@ -1,5 +1,5 @@
 import { body, handle, HttpError, requireAdmin } from "@/lib/http";
-import { adminBillOfLading, adminCheckSupplier, adminInspection, adminPayoutSent, adminResolve, adminRetryRefund } from "@/lib/orders/service";
+import { adminBillOfLading, adminCheckSupplier, adminInspection, adminPayoutSent, adminResolve, adminRetryRefund, adminStrayReturned } from "@/lib/orders/service";
 
 export const POST = handle<{ id: string }>(async (req, { id }) => {
   await requireAdmin();
@@ -20,6 +20,8 @@ export const POST = handle<{ id: string }>(async (req, { id }) => {
       return void (await adminBillOfLading(id, String(b.milestoneId ?? ""), b.action === "bl-accept" ? "accepted" : "rejected", String(b.note ?? "")));
     case "retry-refund":
       return void (await adminRetryRefund(id));
+    case "stray-returned":
+      return void (await adminStrayReturned(id, String(b.ref ?? "")));
     default:
       throw new HttpError(400, "Unknown action.");
   }
