@@ -15,6 +15,7 @@ import PayoutForm from "./PayoutForm";
 
 export const metadata = { title: "Admin", robots: { index: false } };
 
+const RECENT = 100;
 const api = (o: Order) => `/api/admin/orders/${o.id}`;
 
 function Bank({ order }: { order: Order }) {
@@ -128,6 +129,13 @@ export default async function Admin() {
                   <div className="note note-danger">On hold. Do not send this until the dispute is settled. If it already left the bank, add the reference after you settle.</div>
                 ) : o.supplierCheck === "verified" ? (
                   <PayoutForm orderId={o.id} milestoneId={m.id} />
+                ) : o.supplierCheck === "rejected" ? (
+                  <>
+                    <div className="note note-danger">You rejected this account, so this payout cannot be sent. If you have since confirmed it belongs to the supplier, mark it verified.</div>
+                    <div>
+                      <ActionButton url={api(o)} payload={{ action: "verify" }} label="Mark as verified" busyLabel="Saving…" size="sm" variant="ghost" confirm="Mark this rejected account as verified? The payout can then be sent to it." />
+                    </div>
+                  </>
                 ) : (
                   <div className="note note-gold">Verify the supplier account before sending.</div>
                 )}
@@ -178,7 +186,7 @@ export default async function Admin() {
             {orders.length
               ? [
                   <div key="all" className="card list">
-                    {orders.slice(0, 100).map((o) => (
+                    {orders.slice(0, RECENT).map((o) => (
                       <div key={o.id} className="list-item row between">
                         <span>
                           <strong>{o.supplier.company}</strong>
@@ -190,6 +198,7 @@ export default async function Admin() {
                         </span>
                       </div>
                     ))}
+                    {orders.length > RECENT && <p className="list-item small muted">Showing the newest {RECENT} of {orders.length} orders.</p>}
                   </div>,
                 ]
               : []}

@@ -81,7 +81,6 @@ h3 { font-size: var(--t-md); }
 .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--r); padding: var(--s5); box-shadow: var(--shadow-sm); }
 .card-link { text-decoration: none; display: block; transition: border-color 0.16s var(--ease), box-shadow 0.16s var(--ease); }
 .card-link:hover { border-color: #cbd5e1; box-shadow: var(--shadow); }
-.divider { height: 1px; background: var(--line); border: 0; }
 
 .btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); height: 44px; padding: 0 var(--s5); border-radius: var(--r-sm); border: 1px solid transparent; font: inherit; font-weight: 600; font-size: var(--t-sm); cursor: pointer; text-decoration: none; transition: background-color 0.16s var(--ease), border-color 0.16s var(--ease), transform 0.12s var(--ease); white-space: nowrap; }
 .btn:active { transform: scale(0.98); }

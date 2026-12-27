@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useRef, useState } from "react";
 
 export async function post<T = Record<string, unknown>>(url: string, payload?: unknown): Promise<T> {
   const res = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload ?? {}) });
@@ -81,13 +81,20 @@ export function SignOut() {
 
 export function CopyLink({ url }: { url: string }) {
   const [copied, setCopied] = useState(false);
+  const input = useRef<HTMLInputElement>(null);
   return (
     <div className="row">
-      <input className="input" readOnly value={url} onFocus={(e) => e.currentTarget.select()} style={{ flex: 1, minWidth: 200 }} />
+      <input ref={input} className="input" readOnly value={url} onFocus={(e) => e.currentTarget.select()} style={{ flex: 1, minWidth: 200 }} />
       <button
         className="btn btn-ghost"
         onClick={async () => {
-          await navigator.clipboard.writeText(url);
+          try {
+            await navigator.clipboard.writeText(url);
+          } catch {
+            // Some in-app browsers refuse. Select the link so it can be copied by hand.
+            input.current?.focus();
+            return;
+          }
           setCopied(true);
           setTimeout(() => setCopied(false), 1800);
         }}

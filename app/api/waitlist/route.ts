@@ -1,11 +1,9 @@
 import { body, handle, HttpError } from "@/lib/http";
 import { rateLimited } from "@/lib/rate-limit";
-import { joinWaitlist, standing, waitlistCount } from "@/lib/waitlist";
+import { joinWaitlist, standing } from "@/lib/waitlist";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const str = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
-
-export const GET = handle(async () => ({ count: await waitlistCount() }));
 
 export const POST = handle(async (req) => {
   if (rateLimited(req, "waitlist", 5)) throw new HttpError(429, "Too many requests. Try again shortly.");

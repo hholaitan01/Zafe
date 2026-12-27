@@ -20,13 +20,16 @@ async function load(id: string, email: string, reference?: string): Promise<Orde
   const order = await getOrder(id);
   if (!order || order.importerEmail !== email) return null;
   if (reference && !order.payment?.paidAt) {
-    const confirmed = await confirmPayment(reference).catch(() => null);
+    const confirmed = await confirmPayment(reference).catch((err) => {
+      console.error("Payment not confirmed on return", reference, err);
+      return null;
+    });
     if (confirmed?.id === order.id) return confirmed;
   }
   return order;
 }
 
-function PayCard({ order }: { order: Order }) {
+function PayCard({ order, returning }: { order: Order; returning: boolean }) {
   let rate: number;
   try {
     rate = marketRate();
@@ -38,6 +41,7 @@ function PayCard({ order }: { order: Order }) {
   return (
     <section className="card stack">
       <h2>Pay into escrow</h2>
+      {returning && <div className="note note-gold">Paystack has not confirmed your payment yet. If you just paid, do not pay again. Reload this page in a minute.</div>}
       <dl className="kv">
         <dt>Your locked rate</dt>
         <dd className="mono">₦{q.rate.toLocaleString("en-NG")} per $1</dd>
@@ -88,7 +92,7 @@ export default async function OrderPage({ params, searchParams }: { params: Prom
             <strong className="mono" style={{ fontSize: "var(--t-lg)" }}>{usd(order.amountUsd)}</strong>
           </div>
 
-          {order.status === "awaiting_payment" && <PayCard order={order} />}
+          {order.status === "awaiting_payment" && <PayCard order={order} returning={Boolean(sp.reference ?? sp.trxref)} />}
 
           {(active || order.status === "disputed") && (
             <section className="card stack">
