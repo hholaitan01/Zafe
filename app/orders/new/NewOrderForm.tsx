@@ -128,7 +128,11 @@ export default function NewOrderForm({ inspectionFees }: { inspectionFees: Recor
           <h2>Check the supplier's messages</h2>
           <p className="muted">Optional. Paste the chat or invoice text and Zafe will look for common scam signs.</p>
         </div>
-        <textarea className="input" value={chat} onChange={(e) => setChat(e.target.value)} placeholder="Paste messages from WeChat, WhatsApp or email" />
+        <textarea className="input" value={chat} onChange={(e) => {
+            setChat(e.target.value);
+            // The result belongs to the text that was checked.
+            setRisk(null);
+          }} placeholder="Paste messages from WeChat, WhatsApp or email" />
         <div>
           <button
             type="button"

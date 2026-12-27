@@ -93,7 +93,8 @@ export async function checkRisk(message: string): Promise<RiskResult> {
     const rank = { low: 0, medium: 1, high: 2 } as const;
     const level = rank[rules.level] > rank[ai.level] ? rules.level : ai.level;
     return { level, summary: ai.summary, flags, source: "ai" };
-  } catch {
+  } catch (err) {
+    console.error("Message check fell back to the fixed rules", err);
     return rules;
   }
 }

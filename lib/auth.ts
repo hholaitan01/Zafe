@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 import { authLive, demoAllowed, env } from "@/lib/env";
 
 export const DEMO_COOKIE = "zafe_demo";
@@ -20,7 +21,8 @@ export async function supabaseServer() {
   });
 }
 
-export async function currentEmail(): Promise<string | null> {
+// The page and the top bar both ask, so one render checks with Supabase once.
+export const currentEmail = cache(async (): Promise<string | null> => {
   if (!authLive()) {
     if (!demoAllowed()) return null;
     const email = (await cookies()).get(DEMO_COOKIE)?.value;
@@ -28,7 +30,7 @@ export async function currentEmail(): Promise<string | null> {
   }
   const { data } = await (await supabaseServer()).auth.getUser();
   return data.user?.email?.toLowerCase() ?? null;
-}
+});
 
 export function isAdminEmail(email: string | null): boolean {
   if (!email) return false;

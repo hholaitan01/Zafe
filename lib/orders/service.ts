@@ -4,7 +4,7 @@ import { sendAlerts } from "@/lib/email";
 import { findRefund, initializePayment, PaystackRefused, refundPayment, verifyPayment } from "@/lib/paystack";
 import { alertsFor } from "./alerts";
 import * as rules from "./rules";
-import { countUnpaidSince, getByPaymentRef, getByToken, getOrder, insertOrder, listByStatus, saveOrder } from "./store";
+import { ConflictError, countUnpaidSince, getByPaymentRef, getByToken, getOrder, insertOrder, listByStatus, saveOrder } from "./store";
 import type { Order } from "./types";
 
 const now = () => new Date().toISOString();
@@ -163,8 +163,9 @@ export async function autoReleaseAll(): Promise<number> {
     try {
       await update(order, (o) => rules.release(o, due.id, now(), true));
       released++;
-    } catch {
-      // Changed by someone else since it was loaded. The next run picks it up.
+    } catch (err) {
+      // A conflict means someone else changed it since it was loaded. Either way the next run picks it up.
+      if (!(err instanceof ConflictError)) console.error("Auto-release failed", order.id, err);
     }
   }
   return released;
